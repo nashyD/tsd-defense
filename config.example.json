@@ -1,0 +1,172 @@
+{
+  "agent": {
+    "config_files": [
+      "~/Library/Application Support/Claude/claude_desktop_config.json",
+      "~/.cursor/mcp.json"
+    ],
+    "editor_settings": [
+      "~/Library/Application Support/Code/User/settings.json",
+      "~/Library/Application Support/Code - Insiders/User/settings.json",
+      "~/Library/Application Support/Cursor/User/settings.json",
+      "~/Library/Application Support/VSCodium/User/settings.json",
+      "~/Library/Application Support/Windsurf/User/settings.json"
+    ],
+    "instruction_paths": [
+      "~/.claude/CLAUDE.md",
+      "~/.claude/skills",
+      "~/.claude/commands",
+      "~/.claude/agents",
+      "~/.codex/AGENTS.md",
+      "~/.cursor/rules"
+    ],
+    "plugin_folders": [
+      "~/.claude/plugins"
+    ]
+  },
+  "bait": {
+    "canary_senders": [],
+    "paths": []
+  },
+  "browser": {
+    "extra_folders": []
+  },
+  "budget": {
+    "quick_seconds": 60,
+    "seconds": 300
+  },
+  "checks": {},
+  "deliver": {
+    "email": {
+      "enabled": false,
+      "from": "",
+      "keychain_service": "",
+      "provider": "resend",
+      "smtp_host": "",
+      "smtp_port": 465,
+      "smtp_user": "",
+      "to": ""
+    },
+    "heartbeat_keychain_service": "",
+    "mode": "live",
+    "notification": true,
+    "webhook": {
+      "enabled": false,
+      "keychain_service": ""
+    }
+  },
+  "dns": {
+    "domains": [],
+    "provider_header": {
+      "contains": "",
+      "name": ""
+    }
+  },
+  "github": {
+    "account": "",
+    "affiliation": "owner",
+    "expected_public": [],
+    "repo_limit": 40
+  },
+  "mac": {
+    "disk_low_gb": 40,
+    "disk_urgent_gb": 15,
+    "launch_ignore_labels": [],
+    "memory_low_percent": 15,
+    "plugin_folders": [
+      "/Library/Security/SecurityAgentPlugins",
+      "/Library/Extensions",
+      "/Library/StartupItems",
+      "/Library/Input Methods",
+      "~/Library/Input Methods",
+      "/Library/Spotlight",
+      "~/Library/Spotlight",
+      "/Library/QuickLook",
+      "~/Library/QuickLook",
+      "/Library/Screen Savers",
+      "~/Library/Screen Savers",
+      "/Library/Scripts/Folder Action Scripts",
+      "~/Library/Scripts/Folder Action Scripts",
+      "/Library/Services",
+      "~/Library/Services",
+      "/etc/resolver",
+      "/etc/ssh/sshd_config.d"
+    ],
+    "plugin_folders_urgent": [
+      "/Library/Security/SecurityAgentPlugins",
+      "/Library/Extensions",
+      "/Library/StartupItems"
+    ],
+    "port_allow": [],
+    "reopen_allow": [],
+    "sensitive_days": 3,
+    "sensitive_folders": [
+      "~/Downloads",
+      "~/Desktop"
+    ],
+    "token_files": [],
+    "watch_files": []
+  },
+  "network": {
+    "control_text": "Success",
+    "control_url": "https://captive.apple.com/hotspot-detect.html"
+  },
+  "reader": {
+    "command": "",
+    "days": 2,
+    "extra_blocked_tools": [],
+    "max_urgent": 3,
+    "model": "sonnet",
+    "provider_senders": [
+      "accounts.google.com",
+      "noreply@github.com",
+      "id.apple.com",
+      "accountprotection.microsoft.com"
+    ],
+    "query": "",
+    "read_tool": "mcp__claude_ai_Gmail__get_thread",
+    "search_tool": "mcp__claude_ai_Gmail__search_threads",
+    "selftest_days": 7,
+    "timeout_seconds": 420
+  },
+  "schedule": {
+    "daily_hour": 7,
+    "weekly_day": 0
+  },
+  "secrets": {
+    "allowed_emails": [],
+    "days": 3,
+    "depth": 3,
+    "gitleaks_config": "",
+    "roots": []
+  },
+  "shell": {
+    "history_files": [
+      "~/.zsh_history",
+      "~/.bash_history"
+    ]
+  },
+  "sites": {
+    "cert_days": 10,
+    "urls": []
+  },
+  "stealer": {
+    "staging_files": [
+      "~/.pass",
+      "/tmp/.pass"
+    ],
+    "temp_folders": [
+      "/tmp"
+    ]
+  },
+  "supabase": {
+    "keychain_service": ""
+  },
+  "tiers": [
+    "mac"
+  ],
+  "vercel": {
+    "env_public_ok": [],
+    "expected_deployers": [],
+    "teams": []
+  }
+}

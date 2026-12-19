@@ -1,0 +1,10 @@
+title = "tsd-defense"
+
+[extend]
+useDefault = true
+
+# The tests are written by hand from invented data, and some of that data is
+# shaped like a key on purpose.
+[[allowlists]]
+description = "Invented values in test fixtures"
+paths = ['''(^|/)tests/test_[a-z_]+\.py$''']
