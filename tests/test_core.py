@@ -584,6 +584,16 @@ class Tick(unittest.TestCase):
             text = paths.status_txt.read_text()
             self.assertIn("t.blind", text)
             self.assertIn("CHECKS THAT CANNOT SEE", text)
+            import json
+            import re
+            brief = json.loads(paths.status_json.read_text())
+            head = re.search(r"Open: (\d+) urgent, (\d+) to check, (\d+) notes?\.(?: Told, no answer yet: (\d+)\.)?"
+                             r" Checks: (\d+) seeing, (\d+) blind\.", text)
+            self.assertEqual([brief[k] for k in ("urgent", "check", "notes", "waiting", "seeing", "blind")],
+                             [int(x or 0) for x in head.groups()], "the summary file and the text header agree")
+            self.assertEqual((brief["app"], brief["at"], brief["config_errors"], brief["waiting"]), ("tsd-defense", clock(), 0, 1))
+            self.assertGreaterEqual(brief["blind"], 1)
+            self.assertEqual(oct(os.stat(str(paths.status_json)).st_mode & 0o777), "0o600")
             self.assertEqual(oct(os.stat(str(paths.db)).st_mode & 0o777), "0o600")
         finally:
             registry.CHECKS.clear()
@@ -599,6 +609,8 @@ class Tick(unittest.TestCase):
         run = FakeRun({"/usr/bin/osascript": ""})
         self.assertEqual(engine.tick(paths, doors={"run": run, "http": FakeHTTP()}), 2)
         self.assertIn("unknown key delivr", paths.status_txt.read_text())
+        import json
+        self.assertEqual(json.loads(paths.status_json.read_text())["config_errors"], 1)
         self.assertTrue(any(c[0] == "/usr/bin/osascript" for c in run.calls))
 
 

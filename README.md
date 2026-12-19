@@ -172,7 +172,21 @@ The job runs every 15 minutes, at login, and within seconds of a change to a lau
 | `send-test` | Send a test message through every channel |
 | `demo [folder]` | Render the status page and sample reports from invented data |
 
-The same information sits in `status.html` in the state folder. It is one static file, rewritten after each run, with no server and no outside requests.
+The same information sits in `status.html` in the state folder. It is one static file, rewritten after each run, with no server and no outside requests. Beside it, `status.json` holds the counts on one line for anything that wants to show a number.
+
+## The Dock app
+
+`mac-app/` holds a small Mac app that shows the status page in its own window and puts a count on its Dock icon. The count is open urgent findings plus alerts that were sent and have no answer yet. The icon shows `!` when the watcher has written no summary for two hours or its config has errors.
+
+```bash
+mac-app/build.sh
+```
+
+```bash
+cp -R "mac-app/build/TSD Defense.app" ~/Applications/
+```
+
+Building it needs the Xcode command line tools. The app is one Swift file that reads the two status files in the state folder. It blocks every network load, so a link on the page cannot open a browser or send anything out. Closing the window leaves the app in the Dock, which keeps the count in view. The build is signed ad hoc, and that is enough for the Mac that built it.
 
 ## Config
 

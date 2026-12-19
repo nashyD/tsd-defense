@@ -22,6 +22,7 @@ class Paths(object):
         self.lock = self.home / "run.lock"
         self.status_txt = self.home / "status.txt"
         self.status_html = self.home / "status.html"
+        self.status_json = self.home / "status.json"
         self.outbox = self.home / "outbox"
         self.quarantine = self.home / "quarantine"
 

@@ -1,10 +1,11 @@
 """After every run the current state is written as plain text, so it can be
 read with `cat` when nothing else works. The status page is drawn from the
 same data if that module is present."""
+import json
 import os
 import time
 
-from . import APP, RANK, registry
+from . import APP, RANK, VERSION, registry
 from .deliver import _age, waiting_for_answer
 from .util import count
 
@@ -58,14 +59,37 @@ def text(env, config_errors=None):
     return "\n".join(out) + "\n"
 
 
+def summary(env, config_errors=None):
+    """The header's counts as plain data, written as status.json. A Dock badge,
+    a menu bar item or a script reads this and never has to parse the text.
+    `at` is when it was written, so a reader can tell when the runs stopped."""
+    db, now = env.db, env.now()
+    out = {"app": APP, "version": VERSION, "at": int(now), "config_errors": len(config_errors or []),
+           "urgent": 0, "check": 0, "notes": 0, "waiting": 0, "seeing": 0, "blind": 0}
+    if config_errors:
+        return out
+    for r in db.execute("SELECT severity, COUNT(*) n FROM findings WHERE status IN ('open','acked','snoozed') "
+                        "AND collapsed_into IS NULL GROUP BY severity"):
+        out[{"urgent": "urgent", "high": "check", "note": "notes"}[r["severity"]]] = r["n"]
+    states = [c["state"] for c in db.execute("SELECT state FROM checks")]
+    out["blind"] = sum(1 for s in states if s in ("blind", "partial"))
+    out["seeing"] = len(states) - out["blind"]
+    out["waiting"] = len(waiting_for_answer(db, now))
+    return out
+
+
+def _swap(path, text_):
+    tmp = path.parent / (path.name + ".tmp")
+    with open(str(tmp), "w") as f:
+        f.write(text_)
+    os.chmod(str(tmp), 0o600)
+    tmp.replace(path)
+
+
 def write(env, config_errors=None):
     try:
-        path = env.paths.status_txt
-        tmp = path.with_suffix(".tmp")
-        with open(str(tmp), "w") as f:
-            f.write(text(env, config_errors))
-        os.chmod(str(tmp), 0o600)
-        tmp.replace(path)
+        _swap(env.paths.status_txt, text(env, config_errors))
+        _swap(env.paths.status_json, json.dumps(summary(env, config_errors), sort_keys=True) + "\n")
     except OSError:
         env.log("could not write the status snapshot")
     try:
