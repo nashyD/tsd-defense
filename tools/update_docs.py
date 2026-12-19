@@ -1,11 +1,13 @@
 """Regenerate the parts of the docs that come from the code: the table of
-checks in the README, the sample message, and config.example.json.
+checks in the README, the sample message, config.example.json, and the demo
+status page in docs/, which is the copy shown on the web.
 
     python3 -I tools/update_docs.py          rewrite them
     python3 -I tools/update_docs.py --check  exit 1 if they are out of date
 """
 import json
 import os
+import shutil
 import sys
 import tempfile
 
@@ -42,20 +44,27 @@ def checks_table():
     return "\n".join(out).rstrip() + "\n"
 
 
-def sample():
+def demo_files(*names):
+    """Run the demo once in a throwaway folder and return the files asked for."""
     demo = registry.COMMANDS.get("demo")
     if demo is None:
-        return ""
+        return {}
     folder = tempfile.mkdtemp(prefix="docs-demo-")
-    with open(os.devnull, "w") as quiet:
-        old = sys.stdout
-        sys.stdout = quiet
-        try:
-            demo[0](None, [folder])
-        finally:
-            sys.stdout = old
-    with open(os.path.join(folder, "urgent-alert.txt")) as f:
-        return "```text\n%s\n```\n" % f.read().rstrip()
+    try:
+        with open(os.devnull, "w") as quiet:
+            old = sys.stdout
+            sys.stdout = quiet
+            try:
+                demo[0](None, [folder])
+            finally:
+                sys.stdout = old
+        out = {}
+        for name in names:
+            with open(os.path.join(folder, name)) as f:
+                out[name] = f.read()
+        return out
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 def between(text, name, body):
@@ -75,10 +84,13 @@ def build():
     with open(os.path.join(ROOT, "README.md")) as f:
         readme = f.read()
     readme = between(readme, "checks", checks_table())
-    body = sample()
-    if body:
-        readme = between(readme, "sample", body)
-    return {"README.md": readme, "config.example.json": example_config()}
+    out = {"config.example.json": example_config()}
+    made = demo_files("urgent-alert.txt", "status.html")
+    if made:
+        readme = between(readme, "sample", "```text\n%s\n```\n" % made["urgent-alert.txt"].rstrip())
+        out["docs/index.html"] = made["status.html"]   # the page exactly as the demo writes it
+    out["README.md"] = readme
+    return out
 
 
 def main(argv):

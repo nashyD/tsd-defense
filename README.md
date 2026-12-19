@@ -6,6 +6,8 @@ It is built for one person who runs their own machine, code and sites with no se
 
 ![The status page, rendered from demo data](docs/status.png)
 
+The same demo page is live at https://nashyd.github.io/tsd-defense/.
+
 ## What it watches
 
 <!-- checks:start -->

@@ -88,6 +88,13 @@ class Demo(unittest.TestCase):
         self.assertIsNone(re.search(r"(?i)https?://", page))
         self.assertIn("hxxps://downloads[.]example[.]test/synchelper-2.4.pkg", page, "the one address is defanged")
 
+    def test_the_copy_shown_on_the_web_is_this_page(self):
+        hosted = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "index.html")
+        if not os.path.exists(hosted):
+            self.skipTest("this copy has no docs folder")
+        with open(hosted, encoding="utf-8") as f:
+            self.assertEqual(f.read(), self.files["status.html"], "run python3 -I tools/update_docs.py")
+
     def test_two_builds_are_the_same_byte_for_byte(self):
         other = tempfile.mkdtemp(prefix="watch-demo-test-")
         self.addCleanup(shutil.rmtree, other, True)

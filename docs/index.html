@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-/dAT7GOs/EGLIJvyVC6lTg1YNMXxqvn7HB2NSjfcgYo='; script-src 'sha256-MqNpx2cAyrfkvmAwDEgvz7pCDON4jhNn7qvbnOU6JYw='; img-src 'none'; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>tsd-defense: urgent</title>
+<style>
+:root{--ground:#e4e9e5;--wash:#eef2ef;--rule:#bcc8c1;--lens:#a8b6af;--ink:#15201c;--ink2:#495853;--ink3:#72807a;
+--lit:#15201c;--warn:#bd2c17;--onwarn:#fff6f2;
+--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+@media (prefers-color-scheme:dark){:root{--ground:#1a2421;--wash:#222e2b;--rule:#33423d;--lens:#40524c;
+--ink:#dde6e1;--ink2:#9dada6;--ink3:#73827c;--lit:#f0f5f2;--warn:#ff6b58;--onwarn:#230b07}}
+*{box-sizing:border-box}
+html{font-size:clamp(13.5px,6.29px + .536vw,21px);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 1rem/1.45 var(--sans);
+font-variant-numeric:tabular-nums lining-nums;-webkit-font-smoothing:antialiased;border-top:.38rem solid var(--lens)}
+body.is-look{border-top-color:var(--lit)}
+body.is-urgent{border-top-color:var(--warn)}
+h1,h2,h3,h4,p,ul,dl,dd{margin:0}
+ul{padding:0;list-style:none}
+a{color:inherit}
+code,.m{font-family:var(--mono);font-size:.92em;letter-spacing:-.01em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.page{max-width:132rem;margin:0 auto;padding:0 clamp(1rem,3.2vw,3.4rem) 2.4rem}
+.old{background:var(--lit);color:var(--ground);padding:.55rem clamp(1rem,3.2vw,3.4rem);font-weight:560;font-size:.95rem}
+.old[hidden]{display:none}
+
+.top{padding:1rem 0 0}
+.plate{display:flex;align-items:baseline;gap:.9rem;flex-wrap:wrap}
+.plate .name{font-weight:640;letter-spacing:-.012em}
+.plate .ver{color:var(--ink2);font-family:var(--mono);font-size:.8rem}
+.plate .demo{font-variant-caps:all-small-caps;letter-spacing:.08em;border:1px solid var(--ink3);border-radius:.2rem;
+padding:0 .42rem .06rem;color:var(--ink2);font-size:.92rem;line-height:1.25}
+.plate time{margin-left:auto;display:flex;gap:.8rem;align-items:baseline;color:var(--ink2);font-size:.92rem}
+.plate time b{font:560 1.5rem/1 var(--mono);color:var(--ink);letter-spacing:-.04em}
+.say{display:flex;gap:1.15rem;align-items:flex-start;margin:1rem 0 1.15rem}
+.lamp{flex:none;min-width:6.6rem;margin-top:.12rem;padding:.42rem .8rem .56rem;border:.1rem solid var(--ink3);
+border-radius:.22rem;text-align:center;font-variant-caps:all-small-caps;letter-spacing:.11em;font-weight:640;
+font-size:1.12rem;line-height:1.15;color:var(--ink3)}
+.is-look .lamp{background:var(--lit);border-color:var(--lit);color:var(--ground)}
+.is-urgent .lamp{background:var(--warn);border-color:var(--warn);color:var(--onwarn)}
+h1{font-size:1.95rem;line-height:1.17;font-weight:620;letter-spacing:-.021em;max-width:48ch;text-wrap:balance}
+.stop{border:.1rem solid var(--warn);border-radius:.22rem;padding:.7rem .9rem .8rem;margin:0 0 1.2rem;font-size:.92rem}
+.stop li{font-family:var(--mono);font-size:.92em;margin-top:.25rem;overflow-wrap:anywhere}
+.trace{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.1rem 1rem;align-items:center;
+color:var(--ink2);font-size:.84rem;padding-bottom:.85rem}
+.trace svg{display:block;width:100%;height:.72rem}
+.tk{fill:var(--ink2)}
+.bl{stroke:var(--rule);stroke-width:1;vector-effect:non-scaling-stroke}
+
+.main{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);column-gap:3.2rem;align-items:start}
+.col{min-width:0;grid-row:1}
+.col.a{grid-column:1}.col.b{grid-column:2}
+.sec{border-top:1px solid var(--ink);padding:.62rem 0 1.9rem;min-width:0}
+h2{display:flex;flex-wrap:wrap;align-items:baseline;gap:.1rem 1rem;margin-bottom:.85rem;font-variant-caps:all-small-caps;
+letter-spacing:.075em;font-weight:620;font-size:1.08rem;line-height:1.2}
+h2 span{margin-left:auto;font-variant-caps:normal;letter-spacing:0;font-weight:400;font-size:.84rem;color:var(--ink2)}
+
+.area{display:grid;grid-template-columns:5.2rem 1.6rem minmax(0,1fr) auto;gap:0 .7rem;align-items:start;padding:.3rem 0}
+.area h3{font-variant-caps:all-small-caps;letter-spacing:.075em;font-weight:520;font-size:1.02rem;line-height:1.35rem}
+.area .k{font:400 .78rem/1.35rem var(--mono);color:var(--ink3);text-align:right}
+.area .w{font-size:.82rem;line-height:1.35rem;color:var(--ink2);white-space:nowrap;text-align:right}
+.area .w.u{color:var(--warn);font-weight:600}
+.cells{display:flex;flex-wrap:wrap;gap:.3rem;max-width:26.1rem}
+.c{display:block;flex:none;width:1.35rem;height:1.35rem;border-radius:.17rem;background:var(--lens)}
+a.c{transition:transform 90ms cubic-bezier(.2,.8,.2,1)}
+a.c:hover{transform:scale(1.16)}
+a.c:focus-visible{outline:.14rem solid var(--ink);outline-offset:.14rem}
+.s-finding{background:var(--lit)}
+.s-urgent{background:var(--warn);box-shadow:0 0 0 .1rem var(--ground),0 0 0 .2rem var(--warn)}
+.s-blind{background:linear-gradient(to top right,transparent calc(50% - .08rem),var(--ink) calc(50% - .08rem),
+var(--ink) calc(50% + .08rem),transparent calc(50% + .08rem));box-shadow:inset 0 0 0 .1rem var(--ink)}
+.s-partial{background:linear-gradient(135deg,var(--ink) 50%,transparent 50%);box-shadow:inset 0 0 0 .1rem var(--ink)}
+.s-stale{background:none;border:.1rem dashed var(--ink2)}
+.s-off{background:none;box-shadow:inset 0 0 0 1px var(--rule)}
+.s-new{background:none;box-shadow:inset 0 0 0 .1rem var(--lens)}
+.legend{display:flex;flex-wrap:wrap;gap:.3rem 1.25rem;margin-top:.85rem;padding-top:.7rem;border-top:1px solid var(--rule);
+font-size:.84rem;color:var(--ink2)}
+.legend li{display:flex;align-items:center;gap:.42rem}
+.legend .c{width:.74rem;height:.74rem;border-radius:.1rem}
+.legend .s-urgent{box-shadow:none}
+.legend b{font-weight:560;color:var(--ink)}
+.legend .z,.legend .z b{color:var(--ink3)}
+.index{columns:2;column-gap:2.6rem;margin-top:.95rem;font-size:.84rem;line-height:1.35}
+.index h3{font-variant-caps:all-small-caps;letter-spacing:.075em;font-weight:520;font-size:1.2em;line-height:1.2;
+color:var(--ink2);border-bottom:1px solid var(--rule);padding:.7rem 0 .2rem;margin-bottom:.22rem;break-after:avoid}
+.index h3:first-child{padding-top:0}
+.index li{display:grid;grid-template-columns:.7rem minmax(0,1fr) auto;gap:0 .6rem;align-items:baseline;
+padding:.19rem .35rem;margin:0 -.35rem;break-inside:avoid;border-radius:.15rem}
+.index .c{width:.66rem;height:.66rem;border-radius:.09rem;align-self:center}
+.index .s-urgent{box-shadow:none}
+.index .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.index .a{font-family:var(--mono);font-size:.92em;color:var(--ink2);white-space:nowrap;text-align:right}
+.index .y,.index .i{grid-column:2/-1;padding-bottom:.08rem;overflow-wrap:anywhere;color:var(--ink2)}
+.index .i{display:none}
+.index li:target{background:var(--wash);box-shadow:inset 0 0 0 1px var(--ink)}
+.index li:target .i{display:block}
+.hint{font-size:.8rem;color:var(--ink2);margin-top:1.1rem}
+
+.grp{font-variant-caps:all-small-caps;letter-spacing:.075em;font-weight:520;font-size:.98rem;color:var(--ink2);
+border-top:1px solid var(--rule);margin-top:.5rem;padding:.42rem 0 .1rem}
+h2+.grp{border-top:0;margin-top:0;padding-top:0}
+.it{padding:.42rem 0 .78rem}
+.it+.it{border-top:1px dotted var(--rule)}
+.it.u{border-left:.26rem solid var(--warn);padding-left:.9rem;margin-left:-1.16rem}
+.it h4{font-size:1.05rem;line-height:1.28;font-weight:620;letter-spacing:-.01em}
+.meta{display:flex;flex-wrap:wrap;gap:.05rem .95rem;font-size:.82rem;color:var(--ink2);margin-top:.18rem}
+.meta .m{color:var(--ink)}
+a.m{text-decoration:none;border-bottom:1px dotted var(--ink3)}
+a.m:hover{border-bottom-style:solid}
+a.m:focus-visible{outline:.12rem solid var(--ink);outline-offset:.12rem}
+.meta .wt{color:var(--ink);font-weight:580}
+.u .meta .wt{color:var(--warn)}
+.mem{margin:.5rem 0 .15rem;font-size:.9rem}
+.mem li{display:grid;grid-template-columns:2.7rem minmax(0,1fr) auto;gap:0 .5rem;padding:.1rem 0}
+.mem .m{color:var(--ink2);align-self:start}
+.det{font-size:.9rem;margin-top:.36rem}
+.ev{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.12rem .9rem;margin-top:.42rem;font-size:.82rem}
+.ev dt{color:var(--ink2)}
+.ev dd{font-family:var(--mono);font-size:.94em;overflow-wrap:anywhere}
+.adv{font-size:.86rem;margin-top:.42rem;color:var(--ink2);max-width:62ch}
+.adv b{font-weight:580;color:var(--ink)}
+.none{color:var(--ink2);font-size:.92rem;max-width:46ch}
+.none b{display:block;color:var(--ink);font-weight:600;font-size:1.05rem;margin-bottom:.12rem}
+
+.plot{position:relative;margin-left:1.5rem}
+.plot svg{display:block;width:100%;height:6.4rem}
+.plot .y{position:absolute;right:100%;margin-right:.4rem;font:400 .76rem/1 var(--mono);color:var(--ink3);
+transform:translateY(-50%)}
+.plot .y1{top:6%}.plot .y0{top:92%}
+.b-n{fill:var(--lens)}.b-h{fill:var(--lit)}.b-u{fill:var(--warn)}.b-0{fill:var(--rule)}
+.ax{stroke:var(--ink2);stroke-width:1;vector-effect:non-scaling-stroke}
+.tg{stroke:var(--ink2);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.xs{display:flex;justify-content:space-between;margin:.2rem 0 0 1.5rem;font-size:.78rem;color:var(--ink2)}
+.key{display:flex;flex-wrap:wrap;gap:.15rem 1.1rem;font-size:.8rem;color:var(--ink2);margin-top:.55rem}
+.key i{display:inline-block;width:.62rem;height:.62rem;margin-right:.36rem;border-radius:.08rem}
+.key .k-u{background:var(--warn)}.key .k-h{background:var(--lit)}.key .k-n{background:var(--lens)}
+.key .ln{width:1.1rem;height:0;border-top:1px dashed var(--ink2);vertical-align:.22rem;border-radius:0}
+
+.g{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.1rem 1rem;align-items:baseline;padding:.1rem 0 .7rem}
+.g+.g{border-top:1px dotted var(--rule);padding-top:.6rem}
+.g .l{font-size:.94rem}
+.g .v{font:560 1.4rem/1 var(--mono);letter-spacing:-.04em;text-align:right}
+.g svg{grid-column:1/-1;display:block;width:100%;height:.56rem;margin:.36rem 0 .22rem}
+.g .s{grid-column:1/-1;font-size:.8rem;color:var(--ink2)}
+.g .s b{color:var(--ink);font-weight:580}
+.tr{fill:var(--rule)}.fl{fill:var(--ink2)}.fl.ov{fill:var(--lit)}
+.tt{stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke}
+
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th{font-variant-caps:all-small-caps;letter-spacing:.06em;font-weight:500;font-size:.96rem;color:var(--ink2);
+text-align:left;padding:0 .7rem .28rem 0;border-bottom:1px solid var(--rule)}
+td{padding:.34rem .7rem .34rem 0;vertical-align:top;border-bottom:1px dotted var(--rule)}
+tr:last-child td{border-bottom:0}
+th:last-child,td:last-child{padding-right:0}
+.num{text-align:right;font-family:var(--mono)}
+td.bar{width:36%;vertical-align:middle}
+td.bar svg{display:block;width:100%;height:.5rem}
+.nr{fill:var(--lens)}.nf{fill:var(--lit)}
+td.fl2{color:var(--ink2);font-size:.94em;padding-top:0}
+td.wh{white-space:nowrap;font-family:var(--mono);font-size:.92em;color:var(--ink2)}
+td.kd{font-variant-caps:all-small-caps;letter-spacing:.06em;white-space:nowrap;font-size:1.04em;line-height:1.2}
+td.kd.u{color:var(--warn);font-weight:600}
+td.how{white-space:nowrap;color:var(--ink2)}
+.ch{display:flex;flex-wrap:wrap;gap:0 .9rem;color:var(--ink2);font-size:.94em;margin-top:.12rem}
+.ch .bad{color:var(--ink);font-weight:600}
+.note{font-size:.84rem;color:var(--ink2);margin-top:.7rem;max-width:62ch}
+.note b{color:var(--ink);font-weight:580}
+.note+table,table+.note{margin-top:.7rem}
+
+.foot{border-top:1px solid var(--ink);padding-top:1.05rem;display:grid;
+grid-template-columns:minmax(0,7fr) minmax(0,5fr);column-gap:3.2rem;align-items:start}
+.creed{font-size:1.5rem;line-height:1.2;font-weight:620;letter-spacing:-.02em}
+.fine{font-size:.82rem;color:var(--ink2);margin-top:.5rem;max-width:56ch}
+.cmds{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.16rem 1rem;font-size:.84rem}
+.cmds dt{font-family:var(--mono);font-size:.94em}
+.cmds dd{color:var(--ink2)}
+
+@media (max-width:980px){.main{display:flex;flex-direction:column}.col{display:contents}
+#open{order:1}#field{order:2}#days{order:3}#budget{order:4}#noise{order:5}#deliveries{order:6}#closed{order:7}
+.foot{display:block}.cmds{margin-top:1.1rem}.it.u{margin-left:0}}
+@media (max-width:640px){html{font-size:15px}h1{font-size:1.42rem}.say{flex-direction:column;gap:.6rem}
+.lamp{margin:0}.plate time{margin-left:0;width:100%}.trace{grid-template-columns:minmax(0,1fr)}.index{columns:1}
+.area{grid-template-columns:minmax(0,1fr) auto;row-gap:.25rem}.area .cells,.area .w{grid-column:1/-1}
+.area .w{text-align:left;white-space:normal}.area .w:empty{display:none}td.wh,td.how{white-space:normal}
+.index .t{white-space:normal}td.bar{display:none}
+.mem li{grid-template-columns:2.7rem minmax(0,1fr)}.mem li .m+span+.m{grid-column:2}}
+@media (prefers-reduced-motion:reduce){a.c{transition:none}a.c:hover{transform:none}}
+@media print{body{border-top:0}.page{padding-bottom:0}}
+</style>
+</head>
+<body class="is-urgent">
+<p id="old" class="old" role="alert" hidden></p>
+<div class="page">
+<header class="top">
+<div class="plate"><span class="name">tsd-defense</span><span class="ver">2.0.0</span><span class="demo">demo data</span><time datetime="2027-01-14T16:17">Thu 14 Jan 2027 <b>16:17</b></time></div>
+<div class="say"><span class="lamp">Urgent</span><h1>1 urgent item needs you, 2 more to check today, and 2 of 56 checks are not reporting.</h1></div>
+<div class="trace"><span>Sweeps, last 24 hours</span><svg viewBox="0 0 960 10" preserveAspectRatio="none" role="img" aria-label="62 sweeps in the last 24 hours"><line class="bl" x1="0" x2="960" y1="9.5" y2="9.5"/><rect class="tk" x="0" y="0" width="4" height="10"/><rect class="tk" x="8" y="0" width="4" height="10"/><rect class="tk" x="18" y="0" width="4" height="10"/><rect class="tk" x="28" y="0" width="4" height="10"/><rect class="tk" x="38" y="0" width="4" height="10"/><rect class="tk" x="48" y="0" width="4" height="10"/><rect class="tk" x="58" y="0" width="4" height="10"/><rect class="tk" x="68" y="0" width="4" height="10"/><rect class="tk" x="78" y="0" width="4" height="10"/><rect class="tk" x="88" y="0" width="4" height="10"/><rect class="tk" x="98" y="0" width="4" height="10"/><rect class="tk" x="108" y="0" width="4" height="10"/><rect class="tk" x="118" y="0" width="4" height="10"/><rect class="tk" x="128" y="0" width="4" height="10"/><rect class="tk" x="138" y="0" width="4" height="10"/><rect class="tk" x="148" y="0" width="4" height="10"/><rect class="tk" x="158" y="0" width="4" height="10"/><rect class="tk" x="168" y="0" width="4" height="10"/><rect class="tk" x="178" y="0" width="4" height="10"/><rect class="tk" x="188" y="0" width="4" height="10"/><rect class="tk" x="198" y="0" width="4" height="10"/><rect class="tk" x="208" y="0" width="4" height="10"/><rect class="tk" x="218" y="0" width="4" height="10"/><rect class="tk" x="228" y="0" width="4" height="10"/><rect class="tk" x="238" y="0" width="4" height="10"/><rect class="tk" x="248" y="0" width="4" height="10"/><rect class="tk" x="258" y="0" width="4" height="10"/><rect class="tk" x="628" y="0" width="4" height="10"/><rect class="tk" x="638" y="0" width="4" height="10"/><rect class="tk" x="648" y="0" width="4" height="10"/><rect class="tk" x="658" y="0" width="4" height="10"/><rect class="tk" x="668" y="0" width="4" height="10"/><rect class="tk" x="678" y="0" width="4" height="10"/><rect class="tk" x="688" y="0" width="4" height="10"/><rect class="tk" x="698" y="0" width="4" height="10"/><rect class="tk" x="708" y="0" width="4" height="10"/><rect class="tk" x="718" y="0" width="4" height="10"/><rect class="tk" x="728" y="0" width="4" height="10"/><rect class="tk" x="738" y="0" width="4" height="10"/><rect class="tk" x="748" y="0" width="4" height="10"/><rect class="tk" x="758" y="0" width="4" height="10"/><rect class="tk" x="768" y="0" width="4" height="10"/><rect class="tk" x="778" y="0" width="4" height="10"/><rect class="tk" x="788" y="0" width="4" height="10"/><rect class="tk" x="798" y="0" width="4" height="10"/><rect class="tk" x="808" y="0" width="4" height="10"/><rect class="tk" x="818" y="0" width="4" height="10"/><rect class="tk" x="828" y="0" width="4" height="10"/><rect class="tk" x="838" y="0" width="4" height="10"/><rect class="tk" x="848" y="0" width="4" height="10"/><rect class="tk" x="858" y="0" width="4" height="10"/><rect class="tk" x="868" y="0" width="4" height="10"/><rect class="tk" x="868.67" y="0" width="4" height="10"/><rect class="tk" x="878" y="0" width="4" height="10"/><rect class="tk" x="888" y="0" width="4" height="10"/><rect class="tk" x="898" y="0" width="4" height="10"/><rect class="tk" x="908" y="0" width="4" height="10"/><rect class="tk" x="918" y="0" width="4" height="10"/><rect class="tk" x="928" y="0" width="4" height="10"/><rect class="tk" x="938" y="0" width="4" height="10"/><rect class="tk" x="948" y="0" width="4" height="10"/><rect class="tk" x="956" y="0" width="4" height="10"/></svg><span>Last sweep 16:17: 31 checks, 0 blind, 0 new.</span></div>
+</header>
+<main class="main">
+<div class="col b">
+<section class="sec" id="open"><h2>Open <span>1 urgent, 3 to check, 3 notes</span></h2>
+<h3 class="grp">Urgent</h3>
+<article class="it u"><h4>New software: Sync Helper: 1 launch agent, 1 listening port, 1 login item</h4><p class="meta"><span class="wt">alerted 2 h ago, no answer yet</span></p><ul class="mem"><li><span class="m">#43</span><span>New launch agent: com.example.synchelper.agent</span><a class="m" href="#w-mac-launch_items">mac.launch_items</a></li><li><span class="m">#44</span><span>New listening port: synchelperd on 47213</span><a class="m" href="#w-mac-listening_ports">mac.listening_ports</a></li><li><span class="m">#45</span><span>New login item: Sync Helper</span><a class="m" href="#w-mac-login_items">mac.login_items</a></li></ul><p class="det">It runs ~/Library/Application Support/SyncHelper/synchelperd.</p><dl class="ev"><dt>Program</dt><dd>~/Library/Application Support/SyncHelper/synchelperd</dd><dt>Signed by</dt><dd>Example Software Ltd (team TEAM000001), no notarization</dd><dt>Downloaded from</dt><dd>hxxps://downloads[.]example[.]test/synchelper-2.4.pkg</dd></dl><p class="adv"><b>Advice</b> If you did not just install or update something, open the plist and see what it runs before you do anything else.</p></article>
+<h3 class="grp">Look at these</h3>
+<article class="it"><h4>The certificate for shop.example.test expires in 9 days</h4><p class="meta"><span class="m">#30</span><a class="m" href="#w-sites-certificates">sites.certificates</a><span>open for 5 d, acknowledged</span></p><p class="det">Automatic renewal has not run.</p><dl class="ev"><dt>Host</dt><dd>shop.example.test</dd><dt>Expires</dt><dd>2027-01-23</dd><dt>Issuer</dt><dd>Example Trust CA</dd></dl><p class="adv"><b>Advice</b> Renew the certificate before it runs out, or find out why automatic renewal stopped.</p></article>
+<article class="it"><h4>Example Tab Sorter can now read every site</h4><p class="meta"><span class="m">#39</span><a class="m" href="#w-browser-extensions">browser.extensions</a><span class="wt">raised 28 h ago, reported 8 h ago, no answer yet</span></p><p class="det">Version 4.3.0 asks for a host pattern that 4.2.1 did not have.</p><dl class="ev"><dt>Extension</dt><dd>Example Tab Sorter 4.3.0, Chrome, profile Default</dd><dt>New access</dt><dd>&lt;all_urls&gt;</dd><dt>Update source</dt><dd>the browser&#x27;s own store</dd></dl><p class="adv"><b>Advice</b> Open the extension&#x27;s page in the browser and read what it can reach now. Remove it if the new access makes no sense for what it does.</p></article>
+<article class="it"><h4>Alerts are not getting out by webhook</h4><p class="meta"><span class="m">#46</span><span class="m">self</span><span>open for 1 h</span></p><p class="det">1 message is waiting. Last error: the webhook answered 502. Copies are in the outbox folder.</p></article>
+<h3 class="grp">For the record</h3>
+<article class="it"><h4>2 production variables in shop are not marked Sensitive</h4><p class="meta"><span class="m">#25</span><a class="m" href="#w-vercel-variables">vercel.variables</a><span>open for 9 d</span></p><p class="det">Their values can be read back by anyone with access to the project.</p><dl class="ev"><dt>Project</dt><dd>shop</dd><dt>Names</dt><dd>PAYMENT_WEBHOOK_SECRET, SESSION_SECRET</dd><dt>Values</dt><dd>never read</dd></dl><p class="adv"><b>Advice</b> Mark the variable Sensitive in the project settings so its value cannot be read back.</p></article>
+<article class="it"><h4>A file named like recovery codes has sat in Downloads for over 3 days</h4><p class="meta"><span class="m">#31</span><a class="m" href="#w-mac-sensitive_names">mac.sensitive_names</a><span>open for 5 d</span></p><p class="det">Only the name is read.</p><dl class="ev"><dt>Folder</dt><dd>~/Downloads</dd><dt>Matched</dt><dd>the file name, never its contents</dd></dl><p class="adv"><b>Advice</b> Move the file into your password manager or an encrypted folder.</p></article>
+<article class="it"><h4>New skill: example-release-notes</h4><p class="meta"><span class="m">#42</span><a class="m" href="#w-agent-files">agent.files</a><span>open for 4 h</span></p><p class="adv"><b>Advice</b> Open the file and read what it tells the agent to do.</p></article>
+</section>
+<section class="sec" id="days"><h2>Thirty days <span>46 raised: 2 urgent, 16 to check, 28 notes</span></h2>
+<div class="plot"><span class="y y1">6</span><span class="y y0">0</span><svg viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="Findings raised per day over 30 days: 46 in all"><line class="tg" x1="0" x2="300" y1="20.33" y2="20.33"/><g><title>16 Dec: 0 urgent, 0 to check, 1 note</title><rect class="b-n" x="1.3" y="77.67" width="7.4" height="14.33"/></g><g><title>17 Dec: 0 urgent, 0 to check, 1 note</title><rect class="b-n" x="11.3" y="77.67" width="7.4" height="14.33"/></g><g><title>18 Dec: 0 urgent, 1 to check, 1 note</title><rect class="b-n" x="21.3" y="77.67" width="7.4" height="14.33"/><rect class="b-h" x="21.3" y="63.33" width="7.4" height="14.33"/></g><g><title>19 Dec: 0 urgent, 1 to check, 0 notes</title><rect class="b-h" x="31.3" y="77.67" width="7.4" height="14.33"/></g><g><title>20 Dec: nothing</title><rect class="b-0" x="41.3" y="90.5" width="7.4" height="1.5"/></g><g><title>21 Dec: 0 urgent, 2 to check, 0 notes</title><rect class="b-h" x="51.3" y="63.33" width="7.4" height="28.67"/></g><line class="ax" x1="50.15" x2="50.15" y1="92" y2="100"/><g><title>22 Dec: 1 urgent, 0 to check, 0 notes</title><rect class="b-u" x="61.3" y="77.67" width="7.4" height="14.33"/></g><g><title>23 Dec: 0 urgent, 1 to check, 2 notes</title><rect class="b-n" x="71.3" y="63.33" width="7.4" height="28.67"/><rect class="b-h" x="71.3" y="49" width="7.4" height="14.33"/></g><g><title>24 Dec: 0 urgent, 1 to check, 0 notes</title><rect class="b-h" x="81.3" y="77.67" width="7.4" height="14.33"/></g><g><title>25 Dec: nothing</title><rect class="b-0" x="91.3" y="90.5" width="7.4" height="1.5"/></g><g><title>26 Dec: 0 urgent, 0 to check, 1 note</title><rect class="b-n" x="101.3" y="77.67" width="7.4" height="14.33"/></g><g><title>27 Dec: nothing</title><rect class="b-0" x="111.3" y="90.5" width="7.4" height="1.5"/></g><g><title>28 Dec: 0 urgent, 0 to check, 1 note</title><rect class="b-n" x="121.3" y="77.67" width="7.4" height="14.33"/></g><line class="ax" x1="120.15" x2="120.15" y1="92" y2="100"/><g><title>29 Dec: 0 urgent, 0 to check, 3 notes</title><rect class="b-n" x="131.3" y="49" width="7.4" height="43"/></g><g><title>30 Dec: 0 urgent, 0 to check, 1 note</title><rect class="b-n" x="141.3" y="77.67" width="7.4" height="14.33"/></g><g><title>31 Dec: 0 urgent, 0 to check, 1 note</title><rect class="b-n" x="151.3" y="77.67" width="7.4" height="14.33"/></g><g><title>1 Jan: 0 urgent, 0 to check, 1 note</title><rect class="b-n" x="161.3" y="77.67" width="7.4" height="14.33"/></g><g><title>2 Jan: 0 urgent, 1 to check, 0 notes</title><rect class="b-h" x="171.3" y="77.67" width="7.4" height="14.33"/></g><g><title>3 Jan: 0 urgent, 0 to check, 1 note</title><rect class="b-n" x="181.3" y="77.67" width="7.4" height="14.33"/></g><g><title>4 Jan: 0 urgent, 0 to check, 1 note</title><rect class="b-n" x="191.3" y="77.67" width="7.4" height="14.33"/></g><line class="ax" x1="190.15" x2="190.15" y1="92" y2="100"/><g><title>5 Jan: 0 urgent, 1 to check, 1 note</title><rect class="b-n" x="201.3" y="77.67" width="7.4" height="14.33"/><rect class="b-h" x="201.3" y="63.33" width="7.4" height="14.33"/></g><g><title>6 Jan: 0 urgent, 0 to check, 1 note</title><rect class="b-n" x="211.3" y="77.67" width="7.4" height="14.33"/></g><g><title>7 Jan: 0 urgent, 1 to check, 1 note</title><rect class="b-n" x="221.3" y="77.67" width="7.4" height="14.33"/><rect class="b-h" x="221.3" y="63.33" width="7.4" height="14.33"/></g><g><title>8 Jan: 0 urgent, 0 to check, 1 note</title><rect class="b-n" x="231.3" y="77.67" width="7.4" height="14.33"/></g><g><title>9 Jan: 0 urgent, 1 to check, 1 note</title><rect class="b-n" x="241.3" y="77.67" width="7.4" height="14.33"/><rect class="b-h" x="241.3" y="63.33" width="7.4" height="14.33"/></g><g><title>10 Jan: 0 urgent, 0 to check, 1 note</title><rect class="b-n" x="251.3" y="77.67" width="7.4" height="14.33"/></g><g><title>11 Jan: 0 urgent, 0 to check, 2 notes</title><rect class="b-n" x="261.3" y="63.33" width="7.4" height="28.67"/></g><line class="ax" x1="260.15" x2="260.15" y1="92" y2="100"/><g><title>12 Jan: 0 urgent, 1 to check, 1 note</title><rect class="b-n" x="271.3" y="77.67" width="7.4" height="14.33"/><rect class="b-h" x="271.3" y="63.33" width="7.4" height="14.33"/></g><g><title>13 Jan: 0 urgent, 2 to check, 3 notes</title><rect class="b-n" x="281.3" y="49" width="7.4" height="43"/><rect class="b-h" x="281.3" y="20.33" width="7.4" height="28.67"/></g><g><title>14 Jan: 1 urgent, 3 to check, 1 note</title><rect class="b-n" x="291.3" y="77.67" width="7.4" height="14.33"/><rect class="b-h" x="291.3" y="34.67" width="7.4" height="43"/><rect class="b-u" x="291.3" y="20.33" width="7.4" height="14.33"/></g><line class="ax" x1="0" x2="300" y1="92" y2="92"/></svg></div>
+<div class="xs"><span>16 Dec</span><span>weeks start at the ticks</span><span>today</span></div>
+<p class="key"><span><i class="k-u"></i>urgent</span><span><i class="k-h"></i>to check</span><span><i class="k-n"></i>notes</span><span><i class="ln"></i>the target, 5 new a day</span></p>
+</section>
+<section class="sec" id="budget"><h2>Attention budget <span>what it may ask of you</span></h2>
+<div class="g"><span class="l">Urgent findings, last 7 days</span><span class="v">1</span><svg viewBox="0 0 300 10" preserveAspectRatio="none" role="img" aria-label="1 of a target of 1"><rect class="tr" x="0" y="3" width="300" height="4"/><rect class="fl" x="0" y="1" width="150" height="8"/><line class="tt" x1="150" x2="150" y1="0" y2="10"/></svg><span class="s">Within the target. Target: 1 or fewer. Counted per finding, as the weekly email does.</span></div>
+<div class="g"><span class="l">New items a day, 7-day average</span><span class="v">2.7</span><svg viewBox="0 0 300 10" preserveAspectRatio="none" role="img" aria-label="2.7 of a target of 5"><rect class="tr" x="0" y="3" width="300" height="4"/><rect class="fl" x="0" y="1" width="81.43" height="8"/><line class="tt" x1="150" x2="150" y1="0" y2="10"/></svg><span class="s">Within the target. Target: 5 or fewer. 5 raised today.</span></div>
+</section>
+<section class="sec" id="noise"><h2>Noise score <span>four weeks, per check</span></h2>
+<table><thead><tr><th scope="col">Check</th><th scope="col" class="num">Raised</th><th scope="col" class="num">Marked false</th><th scope="col"><span class="sr">Share</span></th></tr></thead><tbody>
+<tr><td><code>mac.listening_ports</code></td><td class="num">9</td><td class="num">5</td><td class="bar"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="nr" x="0" y="1" width="100" height="8"/><rect class="nf" x="0" y="1" width="55.56" height="8"/></svg></td></tr>
+<tr><td class="fl2" colspan="4">Most of these were marked false. Consider <code>checks.mac.listening_ports.max_severity</code> in the config.</td></tr>
+<tr><td><code>browser.extensions</code></td><td class="num">5</td><td class="num">0</td><td class="bar"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="nr" x="0" y="1" width="55.56" height="8"/><rect class="nf" x="0" y="1" width="0" height="8"/></svg></td></tr>
+<tr><td><code>agent.files</code></td><td class="num">4</td><td class="num">0</td><td class="bar"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="nr" x="0" y="1" width="44.44" height="8"/><rect class="nf" x="0" y="1" width="0" height="8"/></svg></td></tr>
+<tr><td><code>mac.launch_items</code></td><td class="num">4</td><td class="num">0</td><td class="bar"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="nr" x="0" y="1" width="44.44" height="8"/><rect class="nf" x="0" y="1" width="0" height="8"/></svg></td></tr>
+<tr><td><code>github.actions</code></td><td class="num">3</td><td class="num">0</td><td class="bar"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="nr" x="0" y="1" width="33.33" height="8"/><rect class="nf" x="0" y="1" width="0" height="8"/></svg></td></tr>
+<tr><td><code>dns.records</code></td><td class="num">2</td><td class="num">0</td><td class="bar"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="nr" x="0" y="1" width="22.22" height="8"/><rect class="nf" x="0" y="1" width="0" height="8"/></svg></td></tr>
+<tr><td><code>secrets.history</code></td><td class="num">1</td><td class="num">1</td><td class="bar"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="nr" x="0" y="1" width="11.11" height="8"/><rect class="nf" x="0" y="1" width="11.11" height="8"/></svg></td></tr>
+<tr><td><code>agent.mcp</code></td><td class="num">1</td><td class="num">0</td><td class="bar"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="nr" x="0" y="1" width="11.11" height="8"/><rect class="nf" x="0" y="1" width="0" height="8"/></svg></td></tr>
+<tr><td><code>github.keys</code></td><td class="num">1</td><td class="num">0</td><td class="bar"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="nr" x="0" y="1" width="11.11" height="8"/><rect class="nf" x="0" y="1" width="0" height="8"/></svg></td></tr>
+<tr><td><code>mac.crontab</code></td><td class="num">1</td><td class="num">0</td><td class="bar"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="nr" x="0" y="1" width="11.11" height="8"/><rect class="nf" x="0" y="1" width="0" height="8"/></svg></td></tr>
+</tbody></table>
+<p class="note">And 13 more checks that raised less.</p>
+<p class="note"><b>1 ignore rule</b> has hidden 3 findings so far.</p>
+</section>
+</div>
+<div class="col a">
+<section class="sec" id="field"><h2>Checks <span>56 switched on, one lamp each</span></h2>
+<div class="areas">
+<div class="area"><h3>mac</h3><span class="k">31</span><div class="cells"><a class="c s-ok" href="#w-mac-at_jobs" title="mac.at_jobs: One-time jobs in the at queue. Seeing. Last good run 1 minute ago." aria-label="mac.at_jobs: One-time jobs in the at queue. Seeing. Last good run 1 minute ago."></a><a class="c s-ok" href="#w-mac-crontab" title="mac.crontab: Cron jobs. Seeing. Last good run 1 minute ago." aria-label="mac.crontab: Cron jobs. Seeing. Last good run 1 minute ago."></a><a class="c s-ok" href="#w-mac-disk" title="mac.disk: Disk space. Seeing. Last good run 1 minute ago." aria-label="mac.disk: Disk space. Seeing. Last good run 1 minute ago."></a><a class="c s-ok" href="#w-mac-dns_proxy" title="mac.dns_proxy: DNS servers and system proxy. Seeing. Last good run 15 minutes ago." aria-label="mac.dns_proxy: DNS servers and system proxy. Seeing. Last good run 15 minutes ago."></a><a class="c s-ok" href="#w-mac-filevault" title="mac.filevault: FileVault disk encryption. Seeing. Last good run 1 minute ago." aria-label="mac.filevault: FileVault disk encryption. Seeing. Last good run 1 minute ago."></a><a class="c s-ok" href="#w-mac-firewall" title="mac.firewall: Firewall. Seeing. Last good run 1 minute ago." aria-label="mac.firewall: Firewall. Seeing. Last good run 1 minute ago."></a><a class="c s-ok" href="#w-mac-gatekeeper" title="mac.gatekeeper: Gatekeeper. Seeing. Last good run 1 minute ago." aria-label="mac.gatekeeper: Gatekeeper. Seeing. Last good run 1 minute ago."></a><a class="c s-ok" href="#w-mac-git_config" title="mac.git_config: Git settings that run programs. Seeing. Last good run 1 minute ago." aria-label="mac.git_config: Git settings that run programs. Seeing. Last good run 1 minute ago."></a><a class="c s-urgent" href="#w-mac-launch_items" title="mac.launch_items: Launch agents and daemons. Has an urgent finding. Last good run 1 minute ago." aria-label="mac.launch_items: Launch agents and daemons. Has an urgent finding. Last good run 1 minute ago."></a><a class="c s-finding" href="#w-mac-listening_ports" title="mac.listening_ports: Listening network ports. Seeing, with 1 listed finding. Last good run 1 minute ago." aria-label="mac.listening_ports: Listening network ports. Seeing, with 1 listed finding. Last good run 1 minute ago."></a><a class="c s-ok" href="#w-mac-login_hook" title="mac.login_hook: Login and logout hooks. Seeing. Last good run 1 minute ago." aria-label="mac.login_hook: Login and logout hooks. Seeing. Last good run 1 minute ago."></a><a class="c s-finding" href="#w-mac-login_items" title="mac.login_items: Login items. Seeing, with 1 listed finding. Last good run 1 minute ago." aria-label="mac.login_items: Login items. Seeing, with 1 listed finding. Last good run 1 minute ago."></a><a class="c s-ok" href="#w-mac-memory" title="mac.memory: Memory pressure. Seeing. Last good run 1 minute ago." aria-label="mac.memory: Memory pressure. Seeing. Last good run 1 minute ago."></a><a class="c s-ok" href="#w-mac-package_registries" title="mac.package_registries: Package registry settings. Seeing. Last good run 1 minute ago." aria-label="mac.package_registries: Package registry settings. Seeing. Last good run 1 minute ago."></a><a class="c s-ok" href="#w-mac-panics" title="mac.panics: Kernel panic reports. Seeing. Last good run 1 minute ago." aria-label="mac.panics: Kernel panic reports. Seeing. Last good run 1 minute ago."></a><a class="c s-ok" href="#w-mac-plugin_folders" title="mac.plugin_folders: Plug-in folders. Seeing. Last good run 1 minute ago." aria-label="mac.plugin_folders: Plug-in folders. Seeing. Last good run 1 minute ago."></a><a class="c s-ok" href="#w-mac-privileged_helpers" title="mac.privileged_helpers: Privileged helper tools. Seeing. Last good run 1 minute ago." aria-label="mac.privileged_helpers: Privileged helper tools. Seeing. Last good run 1 minute ago."></a><a class="c s-ok" href="#w-mac-profiles" title="mac.profiles: Configuration profiles. Seeing. Last good run 15 minutes ago." aria-label="mac.profiles: Configuration profiles. Seeing. Last good run 15 minutes ago."></a><a class="c s-ok" href="#w-mac-remote_login" title="mac.remote_login: Remote login (SSH). Seeing. Last good run 1 minute ago." aria-label="mac.remote_login: Remote login (SSH). Seeing. Last good run 1 minute ago."></a><a class="c s-ok" href="#w-mac-reopen_apps" title="mac.reopen_apps: Apps set to reopen at login. Seeing. Last good run 15 minutes ago." aria-label="mac.reopen_apps: Apps set to reopen at login. Seeing. Last good run 15 minutes ago."></a><a class="c s-ok" href="#w-mac-screen_lock" title="mac.screen_lock: Screen lock. Seeing. Last good run 1 minute ago." aria-label="mac.screen_lock: Screen lock. Seeing. Last good run 1 minute ago."></a><a class="c s-finding" href="#w-mac-sensitive_names" title="mac.sensitive_names: Sensitive files left in Downloads and Desktop. Seeing, with 1 listed finding. Last good run 15 minutes ago." aria-label="mac.sensitive_names: Sensitive files left in Downloads and Desktop. Seeing, with 1 listed finding. Last good run 15 minutes ago."></a><a class="c s-ok" href="#w-mac-session_env" title="mac.session_env: Session environment. Seeing. Last good run 1 minute ago." aria-label="mac.session_env: Session environment. Seeing. Last good run 1 minute ago."></a><a class="c s-ok" href="#w-mac-sip" title="mac.sip: System Integrity Protection. Seeing. Last good run 1 minute ago." aria-label="mac.sip: System Integrity Protection. Seeing. Last good run 1 minute ago."></a><a class="c s-ok" href="#w-mac-ssh_authorized_keys" title="mac.ssh_authorized_keys: SSH keys that can log in. Seeing. Last good run 1 minute ago." aria-label="mac.ssh_authorized_keys: SSH keys that can log in. Seeing. Last good run 1 minute ago."></a><a class="c s-ok" href="#w-mac-stealer" title="mac.stealer: Stealer traces. Seeing. Last good run 1 minute ago." aria-label="mac.stealer: Stealer traces. Seeing. Last good run 1 minute ago."></a><a class="c s-ok" href="#w-mac-sudo_pam" title="mac.sudo_pam: sudo sign-in rules. Seeing. Last good run 1 minute ago." aria-label="mac.sudo_pam: sudo sign-in rules. Seeing. Last good run 1 minute ago."></a><a class="c s-ok" href="#w-mac-sudoers" title="mac.sudoers: sudo rules. Seeing. Last good run 1 minute ago." aria-label="mac.sudoers: sudo rules. Seeing. Last good run 1 minute ago."></a><a class="c s-ok" href="#w-mac-system_extensions" title="mac.system_extensions: System extensions. Seeing. Last good run 15 minutes ago." aria-label="mac.system_extensions: System extensions. Seeing. Last good run 15 minutes ago."></a><a class="c s-ok" href="#w-mac-token_files" title="mac.token_files: Token file permissions. Seeing. Last good run 1 minute ago." aria-label="mac.token_files: Token file permissions. Seeing. Last good run 1 minute ago."></a><a class="c s-ok" href="#w-mac-watched_files" title="mac.watched_files: Watched files. Seeing. Last good run 1 minute ago." aria-label="mac.watched_files: Watched files. Seeing. Last good run 1 minute ago."></a></div><span class="w u">1 urgent, 3 with a finding</span></div>
+<div class="area"><h3>browser</h3><span class="k">2</span><div class="cells"><a class="c s-finding" href="#w-browser-extensions" title="browser.extensions: Browser extensions. Seeing, with 1 listed finding. Last good run 15 minutes ago." aria-label="browser.extensions: Browser extensions. Seeing, with 1 listed finding. Last good run 15 minutes ago."></a><a class="c s-ok" href="#w-browser-policy" title="browser.policy: Browser policies and sideloaded extensions. Seeing. Last good run 1 minute ago." aria-label="browser.policy: Browser policies and sideloaded extensions. Seeing. Last good run 1 minute ago."></a></div><span class="w">1 with a finding</span></div>
+<div class="area"><h3>agent</h3><span class="k">3</span><div class="cells"><a class="c s-finding" href="#w-agent-files" title="agent.files: Agent instruction and skill files. Seeing, with 1 listed finding. Last good run 15 minutes ago." aria-label="agent.files: Agent instruction and skill files. Seeing, with 1 listed finding. Last good run 15 minutes ago."></a><a class="c s-ok" href="#w-agent-mcp" title="agent.mcp: MCP servers for AI agents. Seeing. Last good run 1 minute ago." aria-label="agent.mcp: MCP servers for AI agents. Seeing. Last good run 1 minute ago."></a><a class="c s-ok" href="#w-agent-settings" title="agent.settings: Agent and editor settings that run commands. Seeing. Last good run 1 minute ago." aria-label="agent.settings: Agent and editor settings that run commands. Seeing. Last good run 1 minute ago."></a></div><span class="w">1 with a finding</span></div>
+<div class="area"><h3>secrets</h3><span class="k">3</span><div class="cells"><a class="c s-ok" href="#w-secrets-commits" title="secrets.commits: Secrets in recent commits. Seeing. Last good run 8 hours ago." aria-label="secrets.commits: Secrets in recent commits. Seeing. Last good run 8 hours ago."></a><a class="c s-ok" href="#w-secrets-history" title="secrets.history: Keys in shell history. Seeing. Last good run 8 hours ago." aria-label="secrets.history: Keys in shell history. Seeing. Last good run 8 hours ago."></a><a class="c s-ok" href="#w-secrets-identity" title="secrets.identity: Commit author email. Seeing. Last good run 8 hours ago." aria-label="secrets.identity: Commit author email. Seeing. Last good run 8 hours ago."></a></div><span class="w"></span></div>
+<div class="area"><h3>repos</h3><span class="k">1</span><div class="cells"><a class="c s-ok" href="#w-repos-autorun" title="repos.autorun: Repos that carry auto-run config. Seeing. Last good run 8 hours ago." aria-label="repos.autorun: Repos that carry auto-run config. Seeing. Last good run 8 hours ago."></a></div><span class="w"></span></div>
+<div class="area"><h3>github</h3><span class="k">4</span><div class="cells"><a class="c s-ok" href="#w-github-actions" title="github.actions: GitHub Actions runners, workflows and secrets. Seeing. Last good run 8 hours ago." aria-label="github.actions: GitHub Actions runners, workflows and secrets. Seeing. Last good run 8 hours ago."></a><a class="c s-ok" href="#w-github-dependabot" title="github.dependabot: GitHub Dependabot alerts. Seeing. Last good run 8 hours ago." aria-label="github.dependabot: GitHub Dependabot alerts. Seeing. Last good run 8 hours ago."></a><a class="c s-blind" href="#w-github-keys" title="github.keys: GitHub deploy keys and account keys. Blind since Mon 08:02: the token lacks the read:gpg_key scope (HTTP 403). Last good run 4 days ago." aria-label="github.keys: GitHub deploy keys and account keys. Blind since Mon 08:02: the token lacks the read:gpg_key scope (HTTP 403). Last good run 4 days ago."></a><a class="c s-ok" href="#w-github-repos" title="github.repos: GitHub repos turning public. Seeing. Last good run 8 hours ago." aria-label="github.repos: GitHub repos turning public. Seeing. Last good run 8 hours ago."></a></div><span class="w">1 blind</span></div>
+<div class="area"><h3>vercel</h3><span class="k">3</span><div class="cells"><a class="c s-ok" href="#w-vercel-projects" title="vercel.projects: Vercel projects, domains and variable names. Seeing. Last good run 8 hours ago." aria-label="vercel.projects: Vercel projects, domains and variable names. Seeing. Last good run 8 hours ago."></a><a class="c s-ok" href="#w-vercel-team" title="vercel.team: Vercel team members and deployers. Seeing. Last good run 8 hours ago." aria-label="vercel.team: Vercel team members and deployers. Seeing. Last good run 8 hours ago."></a><a class="c s-finding" href="#w-vercel-variables" title="vercel.variables: Vercel variables that look exposed. Seeing, with 1 listed finding. Last good run 8 hours ago." aria-label="vercel.variables: Vercel variables that look exposed. Seeing, with 1 listed finding. Last good run 8 hours ago."></a></div><span class="w">1 with a finding</span></div>
+<div class="area"><h3>supabase</h3><span class="k">2</span><div class="cells"><a class="c s-ok" href="#w-supabase-advisors" title="supabase.advisors: Supabase security advisor. Seeing. Last good run 8 hours ago." aria-label="supabase.advisors: Supabase security advisor. Seeing. Last good run 8 hours ago."></a><a class="c s-ok" href="#w-supabase-projects" title="supabase.projects: Supabase projects. Seeing. Last good run 8 hours ago." aria-label="supabase.projects: Supabase projects. Seeing. Last good run 8 hours ago."></a></div><span class="w"></span></div>
+<div class="area"><h3>sites</h3><span class="k">2</span><div class="cells"><a class="c s-finding" href="#w-sites-certificates" title="sites.certificates: Site certificates. Seeing, with 1 listed finding. Last good run 15 minutes ago." aria-label="sites.certificates: Site certificates. Seeing, with 1 listed finding. Last good run 15 minutes ago."></a><a class="c s-ok" href="#w-sites-uptime" title="sites.uptime: Site uptime. Seeing. Last good run 15 minutes ago." aria-label="sites.uptime: Site uptime. Seeing. Last good run 15 minutes ago."></a></div><span class="w">1 with a finding</span></div>
+<div class="area"><h3>dns</h3><span class="k">2</span><div class="cells"><a class="c s-ok" href="#w-dns-expiry" title="dns.expiry: Domain registration expiry. Seeing. Last good run 8 hours ago." aria-label="dns.expiry: Domain registration expiry. Seeing. Last good run 8 hours ago."></a><a class="c s-partial" href="#w-dns-records" title="dns.records: DNS records. Partly blind since 08:02: shop.example.test: the resolver did not answer in 5 seconds. Last good run 8 hours ago." aria-label="dns.records: DNS records. Partly blind since 08:02: shop.example.test: the resolver did not answer in 5 seconds. Last good run 8 hours ago."></a></div><span class="w">1 partly blind</span></div>
+<div class="area"><h3>mail</h3><span class="k">1</span><div class="cells"><a class="c s-ok" href="#w-mail-reader" title="mail.reader: Account-security mail. Seeing. Last good run 8 hours ago." aria-label="mail.reader: Account-security mail. Seeing. Last good run 8 hours ago."></a></div><span class="w"></span></div>
+<div class="area"><h3>bait</h3><span class="k">1</span><div class="cells"><a class="c s-ok" href="#w-bait-decoys" title="bait.decoys: Decoy credential files. Seeing. Last good run 1 minute ago." aria-label="bait.decoys: Decoy credential files. Seeing. Last good run 1 minute ago."></a></div><span class="w"></span></div>
+<div class="area"><h3>self</h3><span class="k">1</span><div class="cells"><a class="c s-ok" href="#w-self-code" title="self.code: The watcher&#x27;s own code. Seeing. Last good run 1 minute ago." aria-label="self.code: The watcher&#x27;s own code. Seeing. Last good run 1 minute ago."></a></div><span class="w"></span></div>
+</div>
+<ul class="legend"><li><i class="c s-ok"></i>seeing <b>46</b></li><li><i class="c s-finding"></i>has a finding <b>7</b></li><li><i class="c s-urgent"></i>urgent finding <b>1</b></li><li><i class="c s-partial"></i>partly blind <b>1</b></li><li><i class="c s-blind"></i>blind <b>1</b></li><li class="z"><i class="c s-stale"></i>stale <b>0</b></li></ul>
+<div class="index">
+<h3>mac<span class="sr"> checks, as a list</span></h3>
+<ul>
+<li id="w-mac-at_jobs"><i class="c s-ok"></i><span class="t">One-time jobs in the at queue<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>mac.at_jobs</code>, runs every sweep</span></li>
+<li id="w-mac-crontab"><i class="c s-ok"></i><span class="t">Cron jobs<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>mac.crontab</code>, runs every sweep</span></li>
+<li id="w-mac-disk"><i class="c s-ok"></i><span class="t">Disk space<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>mac.disk</code>, runs every sweep</span></li>
+<li id="w-mac-dns_proxy"><i class="c s-ok"></i><span class="t">DNS servers and system proxy<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>15 min ago</span><span class="i"><code>mac.dns_proxy</code>, runs hourly</span></li>
+<li id="w-mac-filevault"><i class="c s-ok"></i><span class="t">FileVault disk encryption<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>mac.filevault</code>, runs every sweep</span></li>
+<li id="w-mac-firewall"><i class="c s-ok"></i><span class="t">Firewall<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>mac.firewall</code>, runs every sweep</span></li>
+<li id="w-mac-gatekeeper"><i class="c s-ok"></i><span class="t">Gatekeeper<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>mac.gatekeeper</code>, runs every sweep</span></li>
+<li id="w-mac-git_config"><i class="c s-ok"></i><span class="t">Git settings that run programs<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>mac.git_config</code>, runs every sweep</span></li>
+<li id="w-mac-launch_items"><i class="c s-urgent"></i><span class="t">Launch agents and daemons</span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="y">has an urgent finding</span><span class="i"><code>mac.launch_items</code>, runs every sweep</span></li>
+<li id="w-mac-listening_ports"><i class="c s-finding"></i><span class="t">Listening network ports</span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="y">1 listed finding</span><span class="i"><code>mac.listening_ports</code>, runs every sweep</span></li>
+<li id="w-mac-login_hook"><i class="c s-ok"></i><span class="t">Login and logout hooks<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>mac.login_hook</code>, runs every sweep</span></li>
+<li id="w-mac-login_items"><i class="c s-finding"></i><span class="t">Login items</span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="y">1 listed finding</span><span class="i"><code>mac.login_items</code>, runs every sweep</span></li>
+<li id="w-mac-memory"><i class="c s-ok"></i><span class="t">Memory pressure<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>mac.memory</code>, runs every sweep</span></li>
+<li id="w-mac-package_registries"><i class="c s-ok"></i><span class="t">Package registry settings<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>mac.package_registries</code>, runs every sweep</span></li>
+<li id="w-mac-panics"><i class="c s-ok"></i><span class="t">Kernel panic reports<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>mac.panics</code>, runs every sweep</span></li>
+<li id="w-mac-plugin_folders"><i class="c s-ok"></i><span class="t">Plug-in folders<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>mac.plugin_folders</code>, runs every sweep</span></li>
+<li id="w-mac-privileged_helpers"><i class="c s-ok"></i><span class="t">Privileged helper tools<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>mac.privileged_helpers</code>, runs every sweep</span></li>
+<li id="w-mac-profiles"><i class="c s-ok"></i><span class="t">Configuration profiles<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>15 min ago</span><span class="i"><code>mac.profiles</code>, runs hourly</span></li>
+<li id="w-mac-remote_login"><i class="c s-ok"></i><span class="t">Remote login (SSH)<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>mac.remote_login</code>, runs every sweep</span></li>
+<li id="w-mac-reopen_apps"><i class="c s-ok"></i><span class="t">Apps set to reopen at login<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>15 min ago</span><span class="i"><code>mac.reopen_apps</code>, runs hourly</span></li>
+<li id="w-mac-screen_lock"><i class="c s-ok"></i><span class="t">Screen lock<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>mac.screen_lock</code>, runs every sweep</span></li>
+<li id="w-mac-sensitive_names"><i class="c s-finding"></i><span class="t">Sensitive files left in Downloads and Desktop</span><span class="a"><span class="sr">last good run </span>15 min ago</span><span class="y">1 listed finding</span><span class="i"><code>mac.sensitive_names</code>, runs hourly</span></li>
+<li id="w-mac-session_env"><i class="c s-ok"></i><span class="t">Session environment<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>mac.session_env</code>, runs every sweep</span></li>
+<li id="w-mac-sip"><i class="c s-ok"></i><span class="t">System Integrity Protection<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>mac.sip</code>, runs every sweep</span></li>
+<li id="w-mac-ssh_authorized_keys"><i class="c s-ok"></i><span class="t">SSH keys that can log in<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>mac.ssh_authorized_keys</code>, runs every sweep</span></li>
+<li id="w-mac-stealer"><i class="c s-ok"></i><span class="t">Stealer traces<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>mac.stealer</code>, runs every sweep</span></li>
+<li id="w-mac-sudo_pam"><i class="c s-ok"></i><span class="t">sudo sign-in rules<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>mac.sudo_pam</code>, runs every sweep</span></li>
+<li id="w-mac-sudoers"><i class="c s-ok"></i><span class="t">sudo rules<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>mac.sudoers</code>, runs every sweep</span></li>
+<li id="w-mac-system_extensions"><i class="c s-ok"></i><span class="t">System extensions<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>15 min ago</span><span class="i"><code>mac.system_extensions</code>, runs hourly</span></li>
+<li id="w-mac-token_files"><i class="c s-ok"></i><span class="t">Token file permissions<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>mac.token_files</code>, runs every sweep</span></li>
+<li id="w-mac-watched_files"><i class="c s-ok"></i><span class="t">Watched files<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>mac.watched_files</code>, runs every sweep</span></li>
+</ul>
+<h3>browser<span class="sr"> checks, as a list</span></h3>
+<ul>
+<li id="w-browser-extensions"><i class="c s-finding"></i><span class="t">Browser extensions</span><span class="a"><span class="sr">last good run </span>15 min ago</span><span class="y">1 listed finding</span><span class="i"><code>browser.extensions</code>, runs hourly</span></li>
+<li id="w-browser-policy"><i class="c s-ok"></i><span class="t">Browser policies and sideloaded extensions<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>browser.policy</code>, runs every sweep</span></li>
+</ul>
+<h3>agent<span class="sr"> checks, as a list</span></h3>
+<ul>
+<li id="w-agent-files"><i class="c s-finding"></i><span class="t">Agent instruction and skill files</span><span class="a"><span class="sr">last good run </span>15 min ago</span><span class="y">1 listed finding</span><span class="i"><code>agent.files</code>, runs hourly</span></li>
+<li id="w-agent-mcp"><i class="c s-ok"></i><span class="t">MCP servers for AI agents<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>agent.mcp</code>, runs every sweep</span></li>
+<li id="w-agent-settings"><i class="c s-ok"></i><span class="t">Agent and editor settings that run commands<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>agent.settings</code>, runs every sweep</span></li>
+</ul>
+<h3>secrets<span class="sr"> checks, as a list</span></h3>
+<ul>
+<li id="w-secrets-commits"><i class="c s-ok"></i><span class="t">Secrets in recent commits<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>8 h ago</span><span class="i"><code>secrets.commits</code>, runs daily</span></li>
+<li id="w-secrets-history"><i class="c s-ok"></i><span class="t">Keys in shell history<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>8 h ago</span><span class="i"><code>secrets.history</code>, runs daily</span></li>
+<li id="w-secrets-identity"><i class="c s-ok"></i><span class="t">Commit author email<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>8 h ago</span><span class="i"><code>secrets.identity</code>, runs daily</span></li>
+</ul>
+<h3>repos<span class="sr"> checks, as a list</span></h3>
+<ul>
+<li id="w-repos-autorun"><i class="c s-ok"></i><span class="t">Repos that carry auto-run config<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>8 h ago</span><span class="i"><code>repos.autorun</code>, runs daily</span></li>
+</ul>
+<h3>github<span class="sr"> checks, as a list</span></h3>
+<ul>
+<li id="w-github-actions"><i class="c s-ok"></i><span class="t">GitHub Actions runners, workflows and secrets<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>8 h ago</span><span class="i"><code>github.actions</code>, runs daily</span></li>
+<li id="w-github-dependabot"><i class="c s-ok"></i><span class="t">GitHub Dependabot alerts<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>8 h ago</span><span class="i"><code>github.dependabot</code>, runs daily</span></li>
+<li id="w-github-keys"><i class="c s-blind"></i><span class="t">GitHub deploy keys and account keys</span><span class="a"><span class="sr">last good run </span>4 d ago</span><span class="y">blind since Mon 08:02: the token lacks the read:gpg_key scope (HTTP 403)</span><span class="i"><code>github.keys</code>, runs daily</span></li>
+<li id="w-github-repos"><i class="c s-ok"></i><span class="t">GitHub repos turning public<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>8 h ago</span><span class="i"><code>github.repos</code>, runs daily</span></li>
+</ul>
+<h3>vercel<span class="sr"> checks, as a list</span></h3>
+<ul>
+<li id="w-vercel-projects"><i class="c s-ok"></i><span class="t">Vercel projects, domains and variable names<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>8 h ago</span><span class="i"><code>vercel.projects</code>, runs daily</span></li>
+<li id="w-vercel-team"><i class="c s-ok"></i><span class="t">Vercel team members and deployers<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>8 h ago</span><span class="i"><code>vercel.team</code>, runs daily</span></li>
+<li id="w-vercel-variables"><i class="c s-finding"></i><span class="t">Vercel variables that look exposed</span><span class="a"><span class="sr">last good run </span>8 h ago</span><span class="y">1 listed finding</span><span class="i"><code>vercel.variables</code>, runs daily</span></li>
+</ul>
+<h3>supabase<span class="sr"> checks, as a list</span></h3>
+<ul>
+<li id="w-supabase-advisors"><i class="c s-ok"></i><span class="t">Supabase security advisor<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>8 h ago</span><span class="i"><code>supabase.advisors</code>, runs daily</span></li>
+<li id="w-supabase-projects"><i class="c s-ok"></i><span class="t">Supabase projects<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>8 h ago</span><span class="i"><code>supabase.projects</code>, runs daily</span></li>
+</ul>
+<h3>sites<span class="sr"> checks, as a list</span></h3>
+<ul>
+<li id="w-sites-certificates"><i class="c s-finding"></i><span class="t">Site certificates</span><span class="a"><span class="sr">last good run </span>15 min ago</span><span class="y">1 listed finding</span><span class="i"><code>sites.certificates</code>, runs hourly</span></li>
+<li id="w-sites-uptime"><i class="c s-ok"></i><span class="t">Site uptime<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>15 min ago</span><span class="i"><code>sites.uptime</code>, runs hourly</span></li>
+</ul>
+<h3>dns<span class="sr"> checks, as a list</span></h3>
+<ul>
+<li id="w-dns-expiry"><i class="c s-ok"></i><span class="t">Domain registration expiry<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>8 h ago</span><span class="i"><code>dns.expiry</code>, runs daily</span></li>
+<li id="w-dns-records"><i class="c s-partial"></i><span class="t">DNS records</span><span class="a"><span class="sr">last good run </span>8 h ago</span><span class="y">partly blind since 08:02: shop.example.test: the resolver did not answer in 5 seconds</span><span class="i"><code>dns.records</code>, runs daily</span></li>
+</ul>
+<h3>mail<span class="sr"> checks, as a list</span></h3>
+<ul>
+<li id="w-mail-reader"><i class="c s-ok"></i><span class="t">Account-security mail<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>8 h ago</span><span class="i"><code>mail.reader</code>, runs daily</span></li>
+</ul>
+<h3>bait<span class="sr"> checks, as a list</span></h3>
+<ul>
+<li id="w-bait-decoys"><i class="c s-ok"></i><span class="t">Decoy credential files<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>bait.decoys</code>, runs every sweep</span></li>
+</ul>
+<h3>self<span class="sr"> checks, as a list</span></h3>
+<ul>
+<li id="w-self-code"><i class="c s-ok"></i><span class="t">The watcher&#x27;s own code<span class="sr">, seeing</span></span><span class="a"><span class="sr">last good run </span>1 min ago</span><span class="i"><code>self.code</code>, runs every sweep</span></li>
+</ul>
+</div>
+<p class="hint">Each row ends with the check's last good run. Hover a lamp for the same in a sentence, or select one to mark its row and show its id.</p></section>
+<section class="sec" id="deliveries"><h2>Deliveries <span>the last 8 messages</span></h2>
+<p class="note"><b>webhook is failing.</b> 1 message waiting since 14:03, 5 tries so far. Last error: the webhook answered 502. Copies are in the outbox folder.</p>
+<table><thead><tr><th scope="col">When</th><th scope="col">Kind</th><th scope="col">Message and channels</th></tr></thead><tbody>
+<tr><td class="wh">14:03</td><td class="kd u">urgent</td><td>URGENT: New software: Sync Helper: 1 launch agent, 1 listening port, 1 login item<div class="ch"><span>email sent</span><span>notification sent</span><span class="bad">webhook retrying, 5 tries</span></div></td></tr>
+<tr><td class="wh">08:02</td><td class="kd">daily</td><td>tsd-defense report: 0 urgent, 2 to check, 3 notes, 1 blind<div class="ch"><span>email sent</span><span>webhook sent</span></div></td></tr>
+<tr><td class="wh">Wed 08:02</td><td class="kd">daily</td><td>tsd-defense report: 0 urgent, 0 to check, 0 notes, 1 blind<div class="ch"><span>email sent</span><span>webhook sent</span></div></td></tr>
+<tr><td class="wh">Tue 08:02</td><td class="kd">daily</td><td>tsd-defense report: 0 urgent, 1 to check, 3 notes<div class="ch"><span>email sent</span><span>webhook sent</span></div></td></tr>
+<tr><td class="wh">Mon 08:02</td><td class="kd">weekly</td><td>tsd-defense weekly: 1 of 56 checks is not reporting<div class="ch"><span>email sent</span><span>webhook sent</span></div></td></tr>
+<tr><td class="wh">Mon 08:02</td><td class="kd">daily</td><td>tsd-defense report: 0 urgent, 0 to check, 1 notes, 1 blind<div class="ch"><span>email sent</span><span>webhook sent</span></div></td></tr>
+<tr><td class="wh">Sun 08:02</td><td class="kd">daily</td><td>tsd-defense report: 0 urgent, 0 to check, 1 notes<div class="ch"><span>email sent</span><span>webhook sent</span></div></td></tr>
+<tr><td class="wh">Sat 08:02</td><td class="kd">daily</td><td>tsd-defense report: 0 urgent, 1 to check, 0 notes<div class="ch"><span>email sent</span><span>webhook sent</span></div></td></tr>
+</tbody></table></section>
+<section class="sec" id="closed"><h2>Closed <span>last 7 days</span></h2>
+<table><thead><tr><th scope="col">When</th><th scope="col">Finding</th><th scope="col">How</th></tr></thead><tbody>
+<tr><td class="wh">08:02</td><td>A cron job was removed: example-backup.sh, daily at 03:00</td><td class="how">reported</td></tr>
+<tr><td class="wh">08:02</td><td>A launch agent was removed: com.example.trialapp.helper.plist</td><td class="how">reported</td></tr>
+<tr><td class="wh">08:02</td><td>Extension updated: Example Tab Sorter 4.2.1 to 4.3.0</td><td class="how">reported</td></tr>
+<tr><td class="wh">Wed 15:32</td><td>The firewall is off</td><td class="how">cleared by itself</td></tr>
+<tr><td class="wh">Tue 09:20</td><td>A line in shell history looks like an access key</td><td class="how">marked false</td></tr>
+<tr><td class="wh">Tue 08:02</td><td>A workflow changed and matches a local commit: example-org/site deploy.yml</td><td class="how">reported</td></tr>
+<tr><td class="wh">Tue 08:02</td><td>Extension updated: Example Tab Sorter 4.2.0 to 4.2.1</td><td class="how">reported</td></tr>
+<tr><td class="wh">Tue 08:02</td><td>New skill: example-changelog</td><td class="how">reported</td></tr>
+<tr><td class="wh">Mon 08:02</td><td>New Quick Look plug-in: ExamplePreview.qlgenerator</td><td class="how">reported</td></tr>
+<tr><td class="wh">8 Jan</td><td>The DMARC policy for example.test changed: none to quarantine</td><td class="how">reported</td></tr>
+</tbody></table>
+<p class="note">And 2 more. <code>tsd-defense show &lt;id&gt;</code> still finds them.</p>
+</section>
+</div>
+</main>
+<footer class="foot"><div><p class="creed">It reports. It never changes anything on its own.</p><p class="fine">One static file, rewritten after every sweep. It loads nothing from anywhere, and nothing on it is a link to the outside.</p></div><dl class="cmds"><dt>tsd-defense show &lt;id&gt;</dt><dd>all the evidence and the playbook</dd><dt>tsd-defense ack &lt;id&gt;</dt><dd>you have seen it</dd><dt>tsd-defense false-alarm &lt;id&gt;</dt><dd>it was wrong, and it counts in the noise score</dd></dl></footer>
+</div>
+<script>
+(function(){var d=document,r=d.documentElement,w=+r.getAttribute("data-written"),m=+r.getAttribute("data-max");
+if(!w||!m)return;var a=Math.floor(Date.now()/1000-w);if(a<m)return;
+var h=Math.floor(a/3600),t=h<48?h+(h==1?" hour":" hours"):Math.floor(h/24)+" days",e=d.getElementById("old");
+e.textContent="This page was written "+t+" ago. If the Mac has been awake since then, the monitor has stopped.";
+e.hidden=false;})();
+</script>
+</body>
+</html>
