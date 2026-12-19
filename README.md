@@ -233,6 +233,7 @@ Providers announce most account takeovers by email, as a new sign-in, a new key 
 - Mail from the provider senders you list always appears, at least as a note. A crafted email can talk another thread down to a note and can never hide it.
 - The model picks a kind from a fixed list. The title, the advice and the service name come from the code.
 - At most three mail findings can be urgent in one run.
+- Mail the watcher sent itself is left out, because its alerts quote the very words the search looks for.
 - The session keeps no transcript.
 
 It is off until you add `"reader"` to `tiers`. It needs Claude Code with the Gmail connector. Use a strong model for it. The rules above hold with any model, while judgment on unusual mail gets worse with a weaker one.

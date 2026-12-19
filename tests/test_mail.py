@@ -146,6 +146,34 @@ class Reader(Base):
         self.assertEqual((row["severity"], row["title"]), ("urgent", "A decoy credential was used"))
         self.assertIn("203.0.113.50", row["evidence"])
 
+    def test_the_watchers_own_alert_is_never_read_back(self):
+        # It happened: the alert "Secret committed ... generic-api-key ..." matched the search for
+        # "API key", and an hour later the reader reported the watcher's own email as account mail.
+        threads = [thread("o1", "alerts@example.test", "URGENT: Secret committed in shop: generic-api-key in app.py line 8"),
+                   thread("o2", "alerts@example.test", "URGENT: A new SSH key was added"),
+                   thread("g1", "noreply@github.com", "[GitHub] A new SSH key was added")]
+        env = self.passed(self.env(stream(threads, [v("o1", "high", "other"), v("g1", "high", "new_key_or_token")])))
+        env.cfg.setdefault("deliver", {}).setdefault("email", {})["from"] = "Watch <Alerts@Example.test>"
+        engine.run_check(env, CHECK)
+        rows = open_findings(env)
+        self.assertEqual(len(rows), 1)
+        self.assertIn("github.com", rows[0]["title"])
+        found, unjudged, _ = mail.judge(env.cfg, mail.parse_stream(stream(threads, []), env.cfg)["threads"], {}, {})
+        self.assertEqual(unjudged, 1)  # GitHub's thread only: the two own threads are not counted as skipped
+
+    def test_a_look_alike_sender_is_still_read(self):
+        threads = [thread("n1", "x-alerts@example.test", "New login to your account"),
+                   thread("n2", "alerts@example.test.evil.example", "Your password was changed")]
+        env = self.passed(self.env(stream(threads, [v("n1", "high", "new_signin"), v("n2", "high", "password_change")])))
+        env.cfg.setdefault("deliver", {}).setdefault("email", {})["from"] = "alerts@example.test"
+        engine.run_check(env, CHECK)
+        self.assertEqual(len(open_findings(env)), 2)
+
+    def test_the_search_leaves_out_the_watchers_own_address(self):
+        cfg = {"reader": {"days": 3}, "deliver": {"email": {"from": "Watch <alerts@example.test>"}}}
+        self.assertTrue(mail.build_query(cfg).endswith(" -from:(alerts@example.test)"))
+        self.assertNotIn("-from:", mail.build_query({"reader": {"days": 3}}))
+
     def test_a_thread_is_reported_once_until_new_mail_arrives_in_it(self):
         t1 = [thread("a1", "noreply@github.com", "[GitHub] A new SSH key was added")]
         t2 = [thread("a1", "noreply@github.com", "[GitHub] A new SSH key was added", count=2)]

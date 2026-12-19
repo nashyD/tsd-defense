@@ -15,6 +15,8 @@ model in on every side:
 - The model picks a kind from a fixed list. Titles and advice come from code,
   and the service name comes from the sender's address.
 - At most a few urgent findings per run.
+- Mail the watcher sent itself is left out. Its alerts quote the words the
+  search looks for, and reading them back would raise an alarm about an alarm.
 
 It is off unless the "reader" tier is switched on. Use a strong model: the
 rules above hold with any model, the judgment on unusual mail does not.
@@ -151,7 +153,9 @@ def build_query(cfg):
     subjects = " OR ".join('"%s"' % s for s in SUBJECTS)
     senders = list(_opt(cfg, "provider_senders") or []) + list(cfg.get("bait", {}).get("canary_senders", []))
     who = " OR from:(%s)" % " OR ".join(senders) if senders else ""
-    return "newer_than:%dd (subject:(%s)%s)" % (int(_opt(cfg, "days")), subjects, who)
+    own = _own_sender(cfg)
+    mine = " -from:(%s)" % own if own else ""
+    return "newer_than:%dd (subject:(%s)%s)%s" % (int(_opt(cfg, "days")), subjects, who, mine)
 
 
 def _text(content):
@@ -281,6 +285,21 @@ def _matches(senders, entries):
     return False
 
 
+def _address(text):
+    found = re.search(r"[^\s<>\"']+@[^\s<>\"']+", str(text))
+    return found.group(0).lower() if found else ""
+
+
+def _own_sender(cfg):
+    """The address this watcher sends its own messages from, or ""."""
+    return _address(cfg.get("deliver", {}).get("email", {}).get("from", ""))
+
+
+def _is_own(senders, own):
+    """True when every message in the thread came from the watcher itself."""
+    return bool(own and senders) and all(_address(s) == own for s in senders)
+
+
 def _service(senders):
     if not senders:
         return "an unknown sender"
@@ -317,8 +336,11 @@ def judge(cfg, threads, verdicts, seen):
     providers = list(_opt(cfg, "provider_senders") or [])
     canaries = list(cfg.get("bait", {}).get("canary_senders", []))
     cap = int(_opt(cfg, "max_urgent"))
+    own = _own_sender(cfg)
     out, unjudged, urgent, lowered = [], 0, 0, 0
     for tid, t in threads.items():
+        if _is_own(t["senders"], own):
+            continue  # the watcher's own alert, which quotes the words the search looks for
         if seen.get(tid, [0])[0] >= t["count"]:
             continue  # reported on an earlier run and nothing new arrived in the thread
         service = _service(t["senders"])
