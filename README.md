@@ -23,6 +23,7 @@ The same demo page is live at https://nashyd.github.io/tsd-defense/.
 | `browser.policy` | every 15 minutes | Browser policies and sideloaded extensions |
 | `mac.at_jobs` | every 15 minutes | One-time jobs in the at queue |
 | `mac.crontab` | every 15 minutes | Cron jobs |
+| `mac.dev_tools` | every 15 minutes | Developer tools |
 | `mac.disk` | every 15 minutes | Disk space |
 | `mac.dns_proxy` | hourly | DNS servers and system proxy |
 | `mac.filevault` | every 15 minutes | FileVault disk encryption |
@@ -281,7 +282,9 @@ This is a tripwire that runs every few minutes as an ordinary user. Several good
 - [LuLu](https://objective-see.org/products/lulu.html) or Little Snitch filters outgoing connections.
 - [Santa](https://github.com/northpolesec/santa) blocks unapproved programs from running.
 - [osquery](https://osquery.io) answers arbitrary questions about a fleet.
-- [agent-scan](https://github.com/snyk/agent-scan), formerly mcp-scan, inspects MCP servers and agent skills for poisoned tool descriptions.
+- [agent-scan](https://github.com/snyk/agent-scan), formerly mcp-scan, inspects MCP servers and agent skills for poisoned tool descriptions. TSD Defense reads a new add-on once against a few plain rules, which is a first look and no replacement for that.
+
+Two checks follow ideas from other projects. `mac.dev_tools` answers the attack that [Snapback](https://github.com/hsouf/Snapback) describes, where a script swaps a file inside a Homebrew package. The plain rules for new agent add-ons follow the kind of rule [NATION Guard](https://github.com/devnord23/nation-guard) applies to skills.
 
 ## Limits
 
@@ -289,6 +292,8 @@ This is a tripwire that runs every few minutes as an ordinary user. Several good
 - It runs as your user. Malware with administrator rights can hide from it or change it. The hash of its own files is a tripwire, since anyone able to rewrite the code can also rewrite the record.
 - Some folders need Full Disk Access for the Python that launchd runs. Without it those checks report blind and say why.
 - Bait tells you after files were taken.
+- `mac.dev_tools` reads the programs at the top of each Homebrew package and nothing deeper. A swap made within ten minutes of an install becomes part of the record. It cannot tell an upgrade you ran from a version folder that something else made, so every version change is listed in a note.
+- The rules for new agent add-ons go by wording and read an add-on once, when it first appears. Text written to dodge them passes. They pass over folders of built code and stop at a time limit, and the note says what was left unread.
 - The mail reader depends on Claude Code and a Gmail connector, and both change over time. Its lock test exists for that reason.
 - It will never touch a system you do not own. There is no scanning back and nothing hidden inside a decoy.
 

@@ -52,6 +52,7 @@ CONFIG = {
 CHECKS = (
     ("mac.at_jobs", "quick", "mac", False, "One-time jobs in the at queue"),
     ("mac.crontab", "quick", "mac", False, "Cron jobs"),
+    ("mac.dev_tools", "quick", "mac", False, "Developer tools"),
     ("mac.disk", "quick", "mac", False, "Disk space"),
     ("mac.dns_proxy", "hourly", "mac", False, "DNS servers and system proxy"),
     ("mac.filevault", "quick", "mac", False, "FileVault disk encryption"),

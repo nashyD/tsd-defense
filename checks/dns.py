@@ -133,6 +133,43 @@ def _records(ctx, out, domain, rec):
                            "Removals are confirmed on the next run.", group=_group(domain)))
 
 
+_DMARC = re.compile(r'^"?\s*v\s*=\s*DMARC1\b', re.I)
+# Labels a registry puts in front of a country code: co.uk, com.au, org.nz.
+_SECOND = frozenset(("ac", "co", "com", "edu", "go", "gob", "gov", "ltd", "me", "ne", "net", "nom", "or", "org", "plc", "sch"))
+
+
+def _registry_name(name):
+    """Whether a two-label name looks like one a registry hands names out
+    under, such as co.uk. A record there would cover nobody's mail, so it is
+    not asked for. This goes by the shape of the name and knows no list."""
+    labels = name.split(".")
+    return len(labels) == 2 and len(labels[1]) == 2 and labels[0] in _SECOND
+
+
+def _no_dmarc(ctx, domain, own):
+    """A standing note when neither the name nor a parent of it publishes a
+    DMARC record, or None. A mail server asks at the name and then walks up,
+    so a record on example.com covers shop.example.com."""
+    asked = ["_dmarc." + domain]
+    found = any(_DMARC.match(a) for a in own)
+    labels = domain.split(".")
+    for i in range(1, len(labels) - 1):
+        parent = ".".join(labels[i:])
+        if found or _registry_name(parent):
+            break
+        asked.append("_dmarc." + parent)
+        found = any(_DMARC.match(a) for a in _dig(ctx, "TXT", asked[-1]))
+    if found:
+        return None
+    return Finding("no-dmarc:%s" % domain, "note", "%s has no DMARC record" % domain,
+                   "Without one, other mail servers have no instruction for mail that fakes this domain, and you get "
+                   "no reports of it. This note stays until a record is published.",
+                   kind="condition", group=_group(domain), evidence=[("Domain", domain), ("Looked up", ", ".join(asked))],
+                   advice="Publish a TXT record at _dmarc.%s that starts with v=DMARC1. The playbook has a safe "
+                          "first one. If the name sits on a domain that belongs to someone else, such as a hosting "
+                          "company's, the record is theirs to publish and you can ignore this note." % domain)
+
+
 def _pool(ctx, out, domain, addrs):
     """No provider header to ask for. Every address ever seen is remembered,
     so rotation among known ones is quiet and a stranger is reported once."""
@@ -194,6 +231,15 @@ def records(ctx):
             first = first or str(e)
             continue
         ok += 1
+        try:
+            note = _no_dmarc(ctx, domain, rec.get("DMARC", []))
+        except Blind as e:
+            # Only the standing note is unknown, and a note that is open
+            # stays open. The records of this domain are still judged.
+            ctx.blind_part("%s DMARC" % domain, str(e))
+            note = None
+        if note:
+            out.append(note)
         _records(ctx, out, domain, rec)
         _address(ctx, out, domain, addrs, header)
     if first and not ok:

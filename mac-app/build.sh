@@ -23,7 +23,7 @@ if [ -z "$short_name" ] || [ -z "$display_name" ]; then
     exit 1
 fi
 
-version="2.0.0"
+version="2.1.0"
 build_number="1"
 minimum_system="13.0"
 bundle_id="local.$short_name.status"

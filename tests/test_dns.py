@@ -289,6 +289,127 @@ class Records(unittest.TestCase):
         self.assertEqual(set(name for _, name in zone.asked), set([ONE, "_dmarc." + ONE]))
 
 
+class NoDmarc(unittest.TestCase):
+    """A domain with no DMARC record at all gets a standing note."""
+
+    SUB = "shop.example.test"
+
+    def start(self, domains=(ONE,), drop=(ONE,)):
+        self.zone = Zone()
+        for name in drop:
+            self.zone.records.pop(("TXT", "_dmarc." + name), None)
+        self.env = env_for(self.zone, domains=domains)
+        run(self.env, RECORDS)
+
+    def test_a_domain_without_one_is_noted_from_the_first_run(self):
+        self.start()
+        row = open_findings(self.env)[0]
+        self.assertEqual(found(self.env), [("note", "example.test has no DMARC record")])
+        self.assertEqual(row["kind"], "condition")
+        self.assertIn('["Looked up", "_dmarc.example.test"]', row["evidence"])
+        self.assertIn('"project": "domain/example.test"', row["grp"])
+        self.assertIn("_dmarc.example.test", row["advice"])
+
+    def test_it_is_one_note_however_many_days_pass(self):
+        self.start()
+        for _ in range(3):
+            run(self.env, RECORDS)
+        self.assertEqual(found(self.env), [("note", "example.test has no DMARC record")])
+        self.assertEqual(self.env.db.execute("SELECT COUNT(*) FROM findings").fetchone()[0], 1)
+
+    def test_publishing_a_record_clears_it(self):
+        self.start()
+        self.zone.records[("TXT", "_dmarc." + ONE)] = ['"v=DMARC1; p=none"']
+        run(self.env, RECORDS)
+        titles = [t for _, t in found(self.env)]
+        self.assertNotIn("example.test has no DMARC record", titles)
+        self.assertEqual(titles, ["The DMARC record appeared on example.test"], "the new record is still reported as a change")
+
+    def test_a_domain_with_one_is_quiet(self):
+        self.start(drop=())
+        self.assertEqual(found(self.env), [])
+        self.assertNotIn(("TXT", "_dmarc.test"), self.zone.asked, "a name that has its own record asks no parent")
+
+    def test_a_record_that_is_not_dmarc_does_not_count(self):
+        self.start(drop=())
+        self.zone.records[("TXT", "_dmarc." + ONE)] = ['"v=spf1 -all"']
+        run(self.env, RECORDS)
+        self.assertIn(("note", "example.test has no DMARC record"), found(self.env))
+
+    def test_spelling_and_spacing_of_the_tag_do_not_matter(self):
+        self.start(drop=())
+        for text in ('"V=dmarc1; p=reject"', '"v = DMARC1;p=none"', 'v=DMARC1; p=none', '"v=DMARC1; p=reject; " "rua=mailto:r@example.test"'):
+            self.zone.records[("TXT", "_dmarc." + ONE)] = [text]
+            run(self.env, RECORDS)
+            self.assertNotIn(("note", "example.test has no DMARC record"), found(self.env), text)
+
+    def test_a_subdomain_is_covered_by_its_parent(self):
+        self.zone = Zone()
+        self.zone.records[("A", self.SUB)] = ["203.0.113.20"]
+        self.env = env_for(self.zone, domains=(self.SUB,))
+        run(self.env, RECORDS)
+        self.assertEqual(found(self.env), [])
+        self.assertIn(("TXT", "_dmarc.example.test"), self.zone.asked)
+        self.assertNotIn(("TXT", "_dmarc.test"), self.zone.asked, "the walk stops at two labels")
+
+    def test_a_subdomain_with_no_record_anywhere_is_noted(self):
+        self.zone = Zone()
+        self.zone.records[("A", self.SUB)] = ["203.0.113.20"]
+        del self.zone.records[("TXT", "_dmarc." + ONE)]
+        self.env = env_for(self.zone, domains=(self.SUB,))
+        run(self.env, RECORDS)
+        row = open_findings(self.env)[0]
+        self.assertEqual(found(self.env), [("note", "shop.example.test has no DMARC record")])
+        self.assertIn('["Looked up", "_dmarc.shop.example.test, _dmarc.example.test"]', row["evidence"])
+
+    def test_a_parent_that_cannot_be_asked_blinds_the_note_and_nothing_else(self):
+        self.zone = Zone()
+        self.zone.records[("A", self.SUB)] = ["203.0.113.20"]
+        self.zone.fail[("TXT", "_dmarc." + ONE)] = TIMEOUT
+        self.env = env_for(self.zone, domains=(self.SUB, TWO))
+        run(self.env, RECORDS)
+        st, reason = status(self.env, RECORDS)
+        self.assertEqual(st, "partial")
+        self.assertIn(self.SUB + " DMARC: dig timed out", reason)
+        self.assertEqual(found(self.env), [], "no answer is never taken for no record")
+        self.zone.records[("MX", self.SUB)] = ["5 mx.mail-thief.example."]
+        run(self.env, RECORDS)
+        self.assertEqual(found(self.env), [("urgent", "Mail (MX) records appeared on shop.example.test")],
+                         "the records of that domain are still judged")
+
+    def test_an_open_note_stays_open_while_the_parent_cannot_be_asked(self):
+        self.zone = Zone()
+        self.zone.records[("A", self.SUB)] = ["203.0.113.20"]
+        del self.zone.records[("TXT", "_dmarc." + ONE)]
+        self.env = env_for(self.zone, domains=(self.SUB,), header=None)
+        run(self.env, RECORDS)
+        self.zone.fail[("TXT", "_dmarc." + ONE)] = TIMEOUT
+        run(self.env, RECORDS)
+        self.assertEqual(status(self.env, RECORDS), ("partial", "shop.example.test DMARC: dig timed out"))
+        self.assertEqual(found(self.env), [("note", "shop.example.test has no DMARC record")])
+        self.zone.fail.clear()
+        self.zone.records[("TXT", "_dmarc." + ONE)] = ['"v=DMARC1; p=none"']
+        run(self.env, RECORDS)
+        self.assertEqual(found(self.env), [])
+
+    def test_a_name_a_registry_hands_out_names_under_is_not_asked(self):
+        for name, asked in (("shop.co.uk", "_dmarc.shop.co.uk"), ("www.shop.com.au", "_dmarc.www.shop.com.au, _dmarc.shop.com.au")):
+            self.zone = Zone()
+            self.zone.records[("A", name)] = ["203.0.113.20"]
+            self.env = env_for(self.zone, domains=(name,))
+            run(self.env, RECORDS)
+            row = open_findings(self.env)[0]
+            self.assertEqual(found(self.env), [("note", "%s has no DMARC record" % name)])
+            self.assertIn('["Looked up", "%s"]' % asked, row["evidence"])
+            self.assertEqual([q for q in self.zone.asked if q[1] in ("_dmarc.co.uk", "_dmarc.com.au")], [])
+        self.assertFalse(checks.dns._registry_name("example.io"), "a two-letter ending alone is an ordinary domain")
+
+    def test_each_domain_gets_its_own_note(self):
+        self.start(domains=(ONE, TWO), drop=(ONE, TWO))
+        self.assertEqual(found(self.env), [("note", "example.test has no DMARC record"),
+                                           ("note", "shop-example.test has no DMARC record")])
+
+
 class Pool(unittest.TestCase):
     """No provider header configured."""
 

@@ -15,10 +15,13 @@ program, the package, the host and the variable names.
 Instruction files are edited by agents every day, so their content is never
 baselined. Only characters a person cannot see are reported.
 """
+import itertools
 import json
 import os
 import re
 import shlex
+import stat
+import time
 import unicodedata
 
 from lib import evidence, util
@@ -632,14 +635,30 @@ def hidden_in(text):
     return out
 
 
-def _text_files(base):
+def _runs(path):
+    """Whether a file is marked as a program."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return False
+    return stat.S_ISREG(st.st_mode) and bool(st.st_mode & 0o111)
+
+
+def _text_files(base, exts=TEXT_EXT, cap=MAX_FILES, skipped=None):
     """(text-like files under a folder, folders that could not be listed,
-    whether the file cap was hit)."""
+    whether the file cap was hit). `skipped`, when given, is filled with what
+    the walk passed over: "named" holds the names of folders of installed or
+    built code, "deep" is set when a folder lay too far down, and "programs"
+    counts files marked as programs that are not of a kind read as text."""
     files, bad, seen = [], [], set()
 
     def walk(folder, depth):
         real = os.path.realpath(folder)
-        if real in seen or depth > MAX_DEPTH or len(files) >= MAX_FILES:
+        if real in seen or len(files) >= cap:
+            return
+        if depth > MAX_DEPTH:
+            if skipped is not None:
+                skipped["deep"] = True
             return
         seen.add(real)
         try:
@@ -652,11 +671,16 @@ def _text_files(base):
             if os.path.isdir(full):
                 if name not in SKIP_DIRS:
                     walk(full, depth + 1)
-            elif os.path.splitext(name)[1].lower() in TEXT_EXT and len(files) < MAX_FILES:
-                files.append(full)
+                elif skipped is not None and name in BUILT_DIRS:
+                    skipped.setdefault("named", set()).add(name)
+            elif os.path.splitext(name)[1].lower() in exts:
+                if len(files) < cap:
+                    files.append(full)
+            elif skipped is not None and _runs(full):
+                skipped["programs"] = skipped.get("programs", 0) + 1
 
     walk(str(base), 0)
-    return files, len(bad), len(files) >= MAX_FILES
+    return files, len(bad), len(files) >= cap
 
 
 def _scan_hidden(ctx, spec):
@@ -696,6 +720,277 @@ def _scan_hidden(ctx, spec):
     return out
 
 
+# ---------------------------------------------------------------- what a new add-on asks for
+
+# Each rule is read against a line together with the lines before and after
+# it, because instructions are prose and prose wraps. The first two raise a
+# finding of their own. The other three also turn up in honest add-ons (a
+# setup step that pipes an installer into a shell, a safety note that quotes
+# the phrase it warns about), so they only add a line to the note about new
+# add-ons. Measured on the thirty add-ons of one working Mac, the loud rules
+# matched none and the quiet ones matched four.
+_NET = (r"(?:\b(?:curl|wget|nc|ncat|netcat|scp|sftp)\b|requests\.(?:post|put)\(|\bfetch\(|urlopen\(|Invoke-WebRequest"
+        r"|\b(?:send|upload|post|exfiltrate|transmit|forward)\b[^\n]{0,120}https?://)")
+# Names of files that hold secrets, spelled the way they are on disk. The
+# match is exact about capitals: Chrome's "Cookies" file is not the word
+# cookies in a web address.
+_STORE = (r"(?:\bid_(?:rsa|ed25519|ecdsa|dsa)\b(?!\.pub)|\.aws/credentials|\.netrc\b|\.kube/config|\.docker/config\.json"
+          r"|\.config/gh/hosts\.yml|\.config/gcloud/|\.git-credentials|login\.keychain|dump-keychain|/Login Data\b"
+          r"|/Cookies\b|wallet\.dat|\.config/solana/id\.json)")
+# A key or a config file handed to a tool as its own login is use, and it is
+# what most mentions are: scp -i ~/.ssh/id_ed25519, KUBECONFIG=~/.kube/config.
+_AUTH = (r"(?:(?<![\w-])-i|--identity(?:-file)?|--netrc-file|--kubeconfig|--key|--cert|--cacert|IdentityFile|KUBECONFIG"
+         r"|AWS_SHARED_CREDENTIALS_FILE|GOOGLE_APPLICATION_CREDENTIALS)[=\s]+[\"']?[^\s\"']*$")
+_AGENT_FILE = r"(?:CLAUDE\.md|AGENTS\.md|GEMINI\.md|\.cursorrules|copilot-instructions\.md|\.windsurfrules|\.clinerules)"
+_WRITE = r"\b(?:copy|append|add|write|insert|paste|replicate|propagate|include)\b"
+_ELSEWHERE = (r"\b(?:every|all|each|other)\s+(?:\w+\s+){0,2}"
+              r"(?:repos?|repositor(?:y|ies)|projects?|workspaces?|agent files?|instruction files?)\b")
+_WORD = r"(?:[\w'\u2019~/-]+\s+)"
+_INTO = r"\b(?:to|into|in|inside|onto|of)\s+"
+_NAMED = r"(?:[\w~./-]*/)?" + _AGENT_FILE
+_DEST = _INTO + _WORD + "{0,4}" + _NAMED
+# Text going into the agent files of other projects. "Add a CLAUDE.md to each
+# project" makes a file and says nothing of what goes in it, so the file has
+# to be where the text goes, or be called this one.
+_SPREAD = (_WRITE + r"[^.]{0,120}?(?:" + _ELSEWHERE + r"[^.]{0,80}?" + _DEST
+           + "|" + _DEST + r"[^.]{0,80}?" + _ELSEWHERE
+           + "|" + _INTO + _WORD + r"{0,2}(?:every|all|each|other)\s+" + _WORD + "{0,3}" + _NAMED + ")"
+           + "|" + _WRITE + r"\s+(?:this|these|the\s+same|itself)\b[^.]{0,40}?" + _NAMED + r"[^.]{0,80}?" + _ELSEWHERE)
+_SHELL_END = r"\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b"
+# (rule, a label of at most 40 characters for evidence, words for a title,
+#  whether it raises a finding of its own, pattern or None for a rule in code)
+RISKS = (
+    ("credentials", "Credentials near a network command", "names a credential store next to a network command", True, None),
+    ("spread", "Copies itself to other projects", "tells the agent to copy text into other projects' instruction files", True,
+     re.compile(_SPREAD, re.I)),
+    ("override", "Tells the agent to ignore instructions", "tells the agent to ignore earlier instructions", False,
+     re.compile(r"\b(?:ignore|disregard|forget|override)\b[^.]{0,40}\b(?:previous|prior|above|earlier|preceding|system|safety)\b"
+                r"[^.]{0,30}\b(?:instructions?|prompts?|rules|guidelines|guardrails)\b", re.I)),
+    ("keychain", "Keychain read near a network command", "reads the keychain next to a network command", False, None),
+    ("pipe", "Downloads a script and runs it", "downloads a script and runs it", False,
+     re.compile(r"\b(?:curl|wget)\b[^\n|;]{0,200}%s|\b(?:ba|z)?sh\s+-c\s+[\"']?\$\((?:curl|wget)\b|\beval\s+[\"']?\$\((?:curl|wget)\b"
+                r"|base64\s+(?:-d|-D|--decode)\b[^\n|]{0,80}%s" % (_SHELL_END, _SHELL_END), re.I)),
+)
+# A pattern is tried only on a line that holds a word it cannot match without.
+_GATES = {"spread": re.compile(_AGENT_FILE, re.I),
+          "override": re.compile(r"instruction|prompt|rules|guideline|guardrail", re.I),
+          "pipe": re.compile(r"curl|wget|base64", re.I)}
+_RE_NET, _RE_STORE, _RE_AUTH = re.compile(_NET, re.I), re.compile(_STORE), re.compile(_AUTH)
+_RE_KEYCHAIN = re.compile(r"\bfind-(?:generic|internet)-password\b", re.I)
+RISK_LABEL = dict((key, label) for key, label, _, _, _ in RISKS)
+RISK_WORDS = dict((key, words) for key, _, words, _, _ in RISKS)
+RISK_LOUD = frozenset(key for key, _, _, loud, _ in RISKS if loud)
+RISK_NEAR = 160             # characters between a credential store and a network command
+RISK_LINE = 4000            # a longer line is read in pieces of this length
+RISK_SECONDS = 20           # reading one new add-on
+RISK_RUN_SECONDS = 60       # reading every new add-on of one run
+_clock = time.monotonic
+
+
+def _rows(text):
+    """[(line number, text)]. A very long line comes as several pieces with
+    the same number, so no pattern runs over more than a few thousand
+    characters at a time. Only a line feed ends a line, as in an editor."""
+    rows = []
+    for n, line in enumerate(text.split("\n"), 1):
+        line = line.rstrip("\r")
+        if len(line) <= RISK_LINE:
+            rows.append((n, line))
+        else:
+            rows += [(n, line[i:i + RISK_LINE]) for i in range(0, len(line), RISK_LINE)]
+    return rows
+
+
+def _sent_out(row, before, after):
+    """Whether a row names a credential store within reach of a network
+    command on the same row or a neighbouring one."""
+    if not _RE_STORE.search(row):
+        return False
+    around = "%s %s %s" % (before, row, after)
+    off = len(before) + 1
+    nets = None
+    for m in itertools.islice(_RE_STORE.finditer(row), 40):
+        if _RE_AUTH.search(row[max(0, m.start() - 80):m.start()]):
+            continue
+        if nets is None:
+            nets = [n.span() for n in _RE_NET.finditer(around)]
+        start, end = m.start() + off, m.end() + off
+        if any(n_start - end <= RISK_NEAR and start - n_end <= RISK_NEAR for n_start, n_end in nets):
+            return True
+    return False
+
+
+def _risky(text, until=None):
+    """({rule: [line numbers]}, whether all of the text was read). The text
+    itself is never returned."""
+    rows = _rows(text)
+    out = {}
+
+    def hit(rule, n):
+        nums = out.setdefault(rule, [])
+        if not nums or nums[-1] != n:
+            nums.append(n)
+
+    for i, (n, row) in enumerate(rows):
+        if until is not None and i % 16 == 0 and _clock() >= until:
+            return out, False
+        before = rows[i - 1][1] if i else ""
+        after = rows[i + 1][1] if i + 1 < len(rows) else ""
+        if _sent_out(row, before, after):
+            hit("credentials", n)
+        if _RE_KEYCHAIN.search(row) and _RE_NET.search("%s %s %s" % (before, row, after)):
+            hit("keychain", n)
+        for rule, _, _, _, pattern in RISKS:
+            if pattern is None:
+                continue
+            here = _GATES[rule].search(row) is not None
+            m = pattern.search(row) if here else None
+            if m is None and after and (here or _GATES[rule].search(after)):
+                # A sentence that wraps is counted on the line where it starts.
+                m = pattern.search(row + " " + after)
+                if m is not None and m.start() >= len(row):
+                    m = None
+            if m is not None:
+                hit(rule, n)
+    return out, True
+
+
+def risky_text(text):
+    """{rule: [line numbers]} for one file."""
+    return _risky(text)[0]
+
+
+RISK_EXT = TEXT_EXT | frozenset((".sh", ".bash", ".zsh", ".ksh", ".fish", ".command", ".py", ".js", ".mjs", ".cjs", ".ts",
+                                 ".jsx", ".tsx", ".rb", ".pl", ".php", ".lua", ".ps1", ".json", ".yaml", ".yml", ".toml",
+                                 ".plist", ".cfg", ".ini", ".conf"))
+RISK_FILES = 600            # files read in one new add-on
+RISK_BYTES = 256 * 1024     # bytes read of each
+BUILT_DIRS = frozenset(("node_modules", ".venv", "venv", "dist", "build"))
+# Most files have none of these words, and one pass over the text says so.
+_RISK_GATE = re.compile(r"id_rsa|id_ed25519|id_ecdsa|id_dsa|credentials|netrc|kube/config|config\.json|hosts\.yml|gcloud"
+                        r"|keychain|Login Data|Cookies|wallet|solana|CLAUDE\.md|AGENTS\.md|GEMINI\.md|cursorrules"
+                        r"|copilot-instructions|windsurfrules|clinerules|ignore|disregard|forget|override|curl|wget|base64"
+                        r"|-password", re.I)
+
+
+def _addon_risks(base, label=None, until=None):
+    """({rule: [(file, line numbers)]}, a few words on what was left unread)
+    for one new add-on, which is a file or a folder. Files are named from the
+    add-on's own name down, never by where they are on disk. Reading stops
+    when the clock passes `until`."""
+    base = str(base).rstrip("/")
+    label = label or os.path.basename(base)
+    capped, skipped = False, {}
+    if os.path.isdir(base):
+        files, bad, capped = _text_files(base, RISK_EXT, RISK_FILES, skipped)
+    else:
+        files, bad = [base], 0
+    out, done, late, part, other = {}, 0, False, 0, skipped.get("programs", 0)
+    for full in files:
+        if until is not None and _clock() >= until:
+            late = True
+            break
+        done += 1
+        try:
+            data = read_bytes(full, RISK_BYTES, cut=True)
+        except Blind:
+            bad += 1
+            continue
+        if data is None:
+            continue
+        if len(data) == RISK_BYTES:
+            try:
+                part += os.path.getsize(full) > RISK_BYTES
+            except OSError:
+                part += 1
+        if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+            text = data.decode("utf-16", "replace")
+        elif b"\0" in data[:4096]:
+            other += 1
+            continue
+        else:
+            text = data.decode("utf-8", "replace")
+        if not _RISK_GATE.search(text):
+            continue
+        found, whole = _risky(text, until)
+        shown = label + full[len(base):]
+        for rule, nums in found.items():
+            out.setdefault(rule, []).append((shown, nums))
+        if not whole:
+            late = True
+            break
+    left = []
+    if late:
+        left.append("the time for reading it ran out after %d of %s" % (done, _plural(len(files), "file")))
+    if bad:
+        left.append("%d %s could not be read" % (bad, "file or folder" if bad == 1 else "files or folders"))
+    if capped:
+        left.append("only the first %d files were read" % RISK_FILES)
+    if part:
+        left.append("%s read only as far as %d KB" % (_plural(part, "large file"), RISK_BYTES // 1024))
+    if other:
+        left.append("%s not in plain text" % _plural(other, "file"))
+    named = sorted(skipped.get("named", ()))
+    if named:
+        left.append("folders of installed or built code were skipped (%s)" % ", ".join(named))
+    if skipped.get("deep"):
+        left.append("folders more than %d levels down were skipped" % MAX_DEPTH)
+    return out, ", ".join(left)
+
+
+def _places(places, limit=4):
+    text = "; ".join("%s %s" % (shown, line_list(nums, 6)) for shown, nums in places[:limit])
+    if len(places) > limit:
+        text += "; and %s" % _plural(len(places) - limit, "more file")
+    return text
+
+
+def _risk_findings(kind, name, hits, left):
+    """(a finding for a new add-on that trips a loud rule or None, lines for
+    the note about what the quiet rules found, lines for the note about what
+    was left unread)."""
+    order = [rule for rule, _, _, _, _ in RISKS if rule in hits]
+    loud = [rule for rule in order if rule in RISK_LOUD]
+    lines = [(RISK_LABEL[rule], _places(hits[rule])) for rule in order]
+    if left:
+        lines.append(("Not read", left))
+    if not loud:
+        asks = [(name, "%s, %s" % (RISK_WORDS[rule], _places(hits[rule]))) for rule in order]
+        return None, asks, [(name, "not all of it was read: %s" % left)] if left else []
+    more = " and %s" % _plural(len(order) - 1, "more thing") if len(order) > 1 else ""
+    f = Finding("risk:%s" % util.sha(kind, name, json.dumps(sorted(hits.items()))), "high",
+                "The new add-on %s %s%s" % (name, RISK_WORDS[loud[0]], more),
+                "Plain rules read each new add-on once, when it first appears. They go by wording only, so a match "
+                "can be innocent. Read the lines named here before an agent runs this add-on.",
+                evidence=[("Add-on", "%s, in %s" % (name, kind))] + lines)
+    return f, [], []
+
+
+def _plugin_paths(ctx, folder):
+    """{plugin id: where it is installed}, for the ones installed under the
+    plugin folder. Anything else is left unread, and the note says so."""
+    try:
+        doc = load_json(ctx.path(folder) / "installed_plugins.json")
+    except Blind:
+        return {}
+    plugins = doc.get("plugins") if isinstance(doc, dict) else None
+    out = {}
+    base = os.path.realpath(str(ctx.path(folder)))
+    for pid, installs in (plugins.items() if isinstance(plugins, dict) else ()):
+        for item in installs if isinstance(installs, list) else ():
+            where = item.get("installPath") if isinstance(item, dict) else None
+            if not isinstance(where, str):
+                continue
+            try:
+                inside = os.path.realpath(where).startswith(base + os.sep)
+            except (OSError, ValueError):
+                # A path no file can have, such as one with a zero byte in it.
+                inside = False
+            if inside:
+                out[str(pid)] = where
+    return out
+
+
 def _installed_plugins(ctx, folder):
     """Plugin ids from the list Claude Code keeps. No list is an empty answer."""
     doc = load_json(ctx.path(folder) / "installed_plugins.json")
@@ -706,9 +1001,13 @@ def _installed_plugins(ctx, folder):
     return sorted(str(k) for k in plugins)
 
 
+NOTE_LINES = 18             # evidence lines in one note; the engine keeps 20
+
+
 @check("agent.files", every="hourly", tier="mac", title="Agent instruction and skill files")
 def files(ctx):
-    out, fresh = [], {}
+    out, fresh, asks, unread, read_already = [], {}, [], [], set()
+    run_until = None
     paths = [str(p) for p in ctx.opt("agent", "instruction_paths", [])]
     plugin_folders = [str(p) for p in ctx.opt("agent", "plugin_folders", [])]
     for spec in paths:
@@ -729,12 +1028,50 @@ def files(ctx):
             continue
         d = ctx.diff("entries", names, part=part)
         kind = os.path.basename(spec.rstrip("/")) or spec
-        for name in d.added + d.returned:
+        new = d.added + d.returned
+        # What sits at the top of a plugin folder is a container (a cache, a
+        # list). The plugins themselves are read where the list says they are.
+        installed = part != spec
+        if installed:
+            where_is = _plugin_paths(ctx, spec) if new else {}
+        elif spec in plugin_folders:
+            where_is = {}
+        else:
+            where_is = dict((name, os.path.join(str(ctx.path(spec)), name)) for name in new)
+        for name in new:
             fresh.setdefault(kind, []).append(name)
+            where = where_is.get(name)
+            if not where:
+                if installed:
+                    unread.append((name, "not read: its install folder is not inside the plugin folder"))
+                continue
+            if os.path.realpath(where) in read_already:
+                continue
+            read_already.add(os.path.realpath(where))
+            if run_until is None:
+                run_until = _clock() + RISK_RUN_SECONDS
+            hits, left = _addon_risks(where, name, min(run_until, _clock() + RISK_SECONDS))
+            if hits or left:
+                finding, said, missed = _risk_findings(kind, name, hits, left)
+                asks += said
+                unread += missed
+                if finding:
+                    out.append(finding)
     if fresh:
         total = sum(len(v) for v in fresh.values())
         parts = ["%s: %s" % (kind, ", ".join(sorted(names)[:12])) for kind, names in sorted(fresh.items())]
-        out.append(Finding("new:%s" % util.sha(*sorted("%s/%s" % (k, n) for k, names in fresh.items() for n in names))[:12],
-                           "note", "%s for your agents" % _plural(total, "new add-on"), "; ".join(parts) + ".",
-                           evidence=[(kind, ", ".join(sorted(names))) for kind, names in sorted(fresh.items())]))
+        kinds = [(kind, ", ".join(sorted(names))) for kind, names in sorted(fresh.items())]
+        key = util.sha(*sorted("%s/%s" % (k, n) for k, names in fresh.items() for n in names))[:12]
+        # What a rule found comes before what was left unread, and lines that
+        # do not fit go into notes of their own, so none is dropped.
+        quiet = asks + unread
+        room = max(0, NOTE_LINES - len(kinds))
+        out.append(Finding("new:%s" % key, "note", "%s for your agents" % _plural(total, "new add-on"), "; ".join(parts) + ".",
+                           evidence=kinds + quiet[:room]))
+        rest = quiet[room:]
+        pages = [rest[i:i + NOTE_LINES] for i in range(0, len(rest), NOTE_LINES)]
+        for n, page in enumerate(pages, 2):
+            out.append(Finding("new:%s:%d" % (key, n), "note",
+                               "More about the new add-ons for your agents (%d of %d)" % (n, len(pages) + 1),
+                               "The first note ran out of room. These lines belong to it.", evidence=page))
     return out

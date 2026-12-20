@@ -1,6 +1,6 @@
 """Core library. The project name lives here so a rename is a one-line change."""
 APP = "tsd-defense"
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 UA = "%s/%s" % (APP, VERSION)
 LABEL = "local.%s" % APP
 SEVERITIES = ("urgent", "high", "note")
