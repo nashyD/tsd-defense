@@ -371,6 +371,33 @@ class Identity(unittest.TestCase):
         self.assertEqual(secrets.github_remotes("origin\thttps://user:%s@github.com/example-owner/app (push)\n" % LEAKED),
                          ["github.com/example-owner/app"])
 
+    def test_every_line_git_prints_for_a_remote_is_read(self):
+        """Lines copied from git 2.55. Week two: a partial clone's filter
+        after "(fetch)" made the whole repo unreadable."""
+        text = ("lim\thttps://github.com/example-owner/lim.git (fetch) [combine:blob:limit=1m+tree:2]\n"
+                "lim\thttps://github.com/example-owner/lim.git (push)\n"
+                "nourl\t\n"
+                "origin\thttps://github.com/example-owner/app.git (fetch) [blob:none]\n"
+                "origin\thttps://github.com/example-owner/app.git (push)\n"
+                "spaced\t/Volumes/Backup Disk/My Repo.git (fetch)\n"
+                "spaced\t/Volumes/Backup Disk/My Repo.git (push)\n")
+        self.assertEqual(secrets.github_remotes(text), ["github.com/example-owner/lim", "github.com/example-owner/app"])
+
+    def test_a_partial_clone_is_judged_like_any_other_repo(self):
+        self.tools.remotes["app"] = ("origin\thttps://github.com/example-owner/app.git (fetch) [blob:none]\n"
+                                     "origin\thttps://github.com/example-owner/app.git (push)\n")
+        self.tools.reflogs["app"] = reflog(("aaa1111", "private.person@home.example.test", NOW - 3600, "commit: add page"))
+        run(self.env, IDENTITY)
+        self.assertEqual(state_of(self.env, IDENTITY)[1], "")
+        self.assertEqual(len(titles(self.env)), 1)
+
+    def test_a_remote_line_of_another_shape_is_still_blind(self):
+        for line in ("origin https://github.com/example-owner/app.git\n", "origin\thttps://github.com/example-owner/app.git (mirror)\n",
+                     "warning: something about a config file\n", "origin\n"):
+            self.tools.remotes["app"] = line
+            run(self.env, IDENTITY)
+            self.assertIn("git remote gave a line that could not be read", state_of(self.env, IDENTITY)[1], line)
+
     def test_told_once(self):
         self.tools.reflogs["app"] = reflog(("aaa1111", "private.person@home.example.test", NOW - 3600, "commit: add page"))
         run(self.env, IDENTITY)

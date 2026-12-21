@@ -306,7 +306,10 @@ def history(ctx):
 
 # ---------------------------------------------------------------- commit identity
 
-_REMOTE_LINE = re.compile(r"^\S+\s+(\S+)\s+\((?:fetch|push)\)$")
+# "name<tab>address (fetch)". A partial clone adds its filter at the end, as in
+# "[blob:none]", and an address that is a local path can hold spaces.
+_REMOTE_LINE = re.compile(r"^\S+\s+(\S.*?)\s+\((?:fetch|push)\)(?:\s+\[.*\])?$")
+_NO_ADDRESS = re.compile(r"^\S+\t\s*$")
 _GITHUB = re.compile(r"github\.com[:/]+([\w.-]+)/([\w.-]+?)(?:\.git)?/?$", re.I)
 # Reflog entries written when a commit is made here. Fetched and rebased
 # commits carry other people's addresses and are left out.
@@ -322,7 +325,7 @@ def github_remotes(text):
     """["github.com/owner/repo", ...] from `git remote -v`, credentials dropped."""
     out = []
     for line in text.splitlines():
-        if not line.strip():
+        if not line.strip() or _NO_ADDRESS.match(line):
             continue
         m = _REMOTE_LINE.match(line.strip())
         util.expect(m is not None, "git remote gave a line that could not be read")

@@ -30,6 +30,9 @@ DIG = "/usr/bin/dig"
 # fetched about once a week and the request carries no domain name.
 RDAP_LIST = "https://data.iana.org/rdap/dns.json"
 RDAP_LIST_DAYS = 7
+RETRY_PAUSE = 5    # seconds before the names whose connection dropped are asked again
+RETRY_UNTIL = 200  # no second try once the lookups have run this long, so a slow network never costs the whole check
+_pause, _clock = time.sleep, time.monotonic
 # (baseline key, record type, name prefix)
 LOOKUPS = (("NS", "NS", ""), ("MX", "MX", ""), ("TXT", "TXT", ""), ("DMARC", "TXT", "_dmarc."))
 SEVERITY = {"NS": "urgent", "MX": "urgent", "TXT": "high", "DMARC": "high"}
@@ -319,12 +322,19 @@ def _server(servers, name):
     return None
 
 
+class _Dropped(Blind):
+    """The connection failed before the registry gave any answer."""
+
+
 def _expiry(ctx, name, servers):
     """When one registered name expires. None when the registry has no such name."""
     base = _server(servers, name)
     if not base:
         raise Blind("the registry for .%s publishes no RDAP service" % name.rsplit(".", 1)[-1])
-    code, body, _ = ctx.http(base + "domain/" + quote(name, safe=""), headers={"Accept": "application/rdap+json"}, timeout=20)
+    try:
+        code, body, _ = ctx.http(base + "domain/" + quote(name, safe=""), headers={"Accept": "application/rdap+json"}, timeout=20)
+    except Blind as e:
+        raise _Dropped(str(e))
     if code == 404:
         return None
     if code == 429:
@@ -352,6 +362,8 @@ def _registration(ctx, domain, memo, servers):
         if name not in memo:
             try:
                 memo[name] = _expiry(ctx, name, servers)
+            except _Dropped:
+                raise
             except Blind:
                 if name == domain:
                     raise
@@ -363,20 +375,45 @@ def _registration(ctx, domain, memo, servers):
         name = name.split(".", 1)[1]
 
 
+def _registrations(ctx, domains, servers):
+    """{domain: (registered name, when it expires)}, with a Blind in place of
+    the pair for a domain that could not be read.
+
+    A registry sometimes closes the connection without an answer, more often
+    when several names are asked in a row. Those names are asked once more
+    after all the others. Any answer, a refusal included, is final."""
+    memo, got, todo, began = {}, {}, domains, _clock()
+    for last in (False, True):
+        dropped = []
+        for domain in todo:
+            if last and _clock() - began > RETRY_UNTIL:
+                break
+            try:
+                got[domain] = _registration(ctx, domain, memo, servers)
+            except Blind as e:
+                got[domain] = e
+                if isinstance(e, _Dropped):
+                    dropped.append(domain)
+        if last or not dropped:
+            break
+        todo = dropped
+        _pause(RETRY_PAUSE)
+    return got
+
+
 @check("dns.expiry", every="daily", net=True, tier="sites", title="Domain registration expiry")
 def expiry(ctx):
     domains = _domains(ctx)
     if not domains:
         return []
-    out, ok, first, memo, told = [], 0, "", {}, set()
-    servers = _servers(ctx)
+    out, ok, first, told = [], 0, "", set()
+    got = _registrations(ctx, domains, _servers(ctx))
     for domain in domains:
-        try:
-            name, expires = _registration(ctx, domain, memo, servers)
-        except Blind as e:
-            ctx.blind_part(domain, str(e))
-            first = first or str(e)
+        if isinstance(got[domain], Blind):
+            ctx.blind_part(domain, str(got[domain]))
+            first = first or str(got[domain])
             continue
+        name, expires = got[domain]
         ok += 1
         days = (expires - ctx.now) / 86400.0
         if days >= 30 or name in told:

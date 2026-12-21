@@ -475,9 +475,78 @@ class Failures(unittest.TestCase):
 
 class Expiry(unittest.TestCase):
     def setUp(self):
+        self.waits = []
+        self.swap("_pause", self.waits.append)
         self.zone = Zone()
         self.rdap = Registry()
         self.env = env_for(self.zone, domains=[ONE, TWO], registry_=self.rdap)
+
+    def swap(self, name, value):
+        self.addCleanup(setattr, checks.dns, name, getattr(checks.dns, name))
+        setattr(checks.dns, name, value)
+
+    def drops(self, *names, **kw):
+        """A registry that closes the connection on the first tries for these names."""
+        left = dict.fromkeys(names, kw.get("times", 1))
+        rdap = self.rdap
+
+        def answer(url, data):
+            name = url.rsplit("/", 1)[1]
+            if left.get(name):
+                left[name] -= 1
+                rdap.asked.append(name)
+                raise Blind("request failed (RemoteDisconnected)")
+            return rdap(url, data)
+        self.env.http.table[REGISTRY + "domain/"] = answer
+
+    def test_a_dropped_lookup_is_asked_once_more_after_the_others(self):
+        """Week two: three registries closed the connection and the check was
+        partly blind until the next day."""
+        self.drops(ONE)
+        self.rdap.ends[ONE] = 5 * DAY + 60
+        run(self.env, EXPIRY, days=0)
+        self.assertEqual(status(self.env, EXPIRY), ("finding", ""))
+        self.assertEqual(found(self.env), [("urgent", "Domain example.test expires in 5 days")])
+        self.assertEqual(self.rdap.asked, [ONE, TWO, ONE])
+        self.assertEqual(self.waits, [checks.dns.RETRY_PAUSE], "one wait, however many names dropped")
+
+    def test_two_drops_are_blind_and_there_is_no_third_try(self):
+        self.drops(ONE, times=5)
+        run(self.env, EXPIRY, days=0)
+        self.assertEqual(status(self.env, EXPIRY), ("partial", "example.test: request failed (RemoteDisconnected)"))
+        self.assertEqual(self.rdap.asked, [ONE, TWO, ONE])
+
+    def test_all_dropped_twice_is_blind(self):
+        self.drops(ONE, TWO, times=2)
+        self.assertEqual(run(self.env, EXPIRY, days=0), "blind")
+        self.assertEqual(self.rdap.asked, [ONE, TWO, ONE, TWO])
+        self.assertEqual(len(self.waits), 1)
+
+    def test_an_answer_is_final_whatever_it_says(self):
+        for answer in ((429, b""), (503, b""), (404, b""), (200, b"<html>maintenance</html>")):
+            self.rdap.asked[:] = []
+            self.rdap.answers[ONE] = answer
+            run(self.env, EXPIRY)
+            self.assertEqual(self.rdap.asked, [ONE, TWO], answer)
+        self.assertEqual(self.waits, [])
+
+    def test_a_dropped_lookup_of_the_registered_name_is_not_read_as_no_record(self):
+        env = self.env = env_for(self.zone, domains=["www." + ONE, ONE], registry_=self.rdap)
+        self.drops(ONE, times=2)
+        run(env, EXPIRY, days=0)
+        self.assertEqual(status(env, EXPIRY), ("ok", ""))
+        self.assertEqual(self.rdap.asked, ["www." + ONE, ONE, ONE, ONE])
+        self.drops(ONE, times=9)
+        run(env, EXPIRY)
+        self.assertNotIn("no record", status(env, EXPIRY)[1])
+
+    def test_no_second_try_when_the_lookups_were_slow(self):
+        clock = iter([0.0, checks.dns.RETRY_UNTIL + 1.0])
+        self.swap("_clock", lambda: next(clock))
+        self.drops(ONE)
+        run(self.env, EXPIRY, days=0)
+        self.assertEqual(status(self.env, EXPIRY), ("partial", "example.test: request failed (RemoteDisconnected)"))
+        self.assertEqual(self.rdap.asked, [ONE, TWO])
 
     def test_far_away_raises_nothing(self):
         self.assertEqual(run(self.env, EXPIRY, days=0), "ok")

@@ -10,6 +10,6 @@ Advice: Renew the domain at your registrar today and turn on automatic renewal.
 
 **If it is real.** Renew it. If the domain already lapsed, most registrars allow recovery for about a month at a higher price.
 
-**Limits.** The date comes from the domain's own registry over RDAP, so the registry sees the lookup and nobody else does. Some registries run no RDAP service or publish no date there, and the check says it is blind for those domains.
+**Limits.** The date comes from the domain's own registry over RDAP, so the registry sees the lookup and nobody else does. Some registries run no RDAP service or publish no date there, and the check says it is blind for those domains. When a registry drops the connection, the name is asked once more at the end. If that fails too, the check is blind for that domain until the next day's run.
 
 **Silence it.** It clears by itself after renewal. Remove a domain you are letting go from `dns.domains`.
